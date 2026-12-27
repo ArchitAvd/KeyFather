@@ -6,26 +6,26 @@ Keyfather is an Android app written in Kotlin. The screens are built with Jetpac
 
 1. You tap the app icon. Android reads `AndroidManifest.xml` and starts `MainActivity`.
 2. `MainActivity` asks `LockViewModel` whether the app is locked. On a fresh start it is.
-3. Locked shows `LockScreen`. Unlocked shows `VaultScreen`.
-4. Tapping **Unlock** or **Lock** changes `isLocked`, and Compose redraws the right screen by itself.
+3. Locked shows `LockScreen`. Unlocked shows `VaultScreen`. On launch and on each return to the app, the phone's unlock prompt opens: fingerprint or face, with the phone's PIN, pattern or password as backup. Keyfather has no password of its own.
+4. Passing the prompt, or tapping **Lock**, changes `isLocked`, and Compose redraws the right screen by itself.
 5. Leaving the app (Home button, switching apps) locks it. Rotating the phone does not.
 
-**Not secure yet.** Any non-blank password unlocks, and nothing is saved. Do not put real passwords into it. Encryption and the database come in later steps.
+**Not secure yet.** The prompt only opens the screen: nothing is encrypted or saved. Do not put real passwords into it. Encryption and the database come in later steps.
 
 ## Source code (`app/src/main/java/com/keyfather/app/`)
 
 | File | Purpose |
 |---|---|
-| `MainActivity.kt` | The app's single window. Blocks screenshots (`FLAG_SECURE`), picks light or dark colours, shows the lock or vault screen, and locks in `onStop`. |
+| `MainActivity.kt` | The app's single window. Blocks screenshots (`FLAG_SECURE`), picks light or dark colours, shows the lock or vault screen, opens the unlock prompt, and locks in `onStop`. |
 | `lock/LockViewModel.kt` | Holds the locked or unlocked state, kept apart from the screen so rotation does not lose it. |
-| `lock/LockScreen.kt` | The password field, Show/Hide button and Unlock button. |
+| `lock/LockScreen.kt` | The Unlock button, or a link to security settings if the phone has no screen lock. |
 | `vault/VaultScreen.kt` | The screen after unlocking. Empty for now, with a Lock button. |
 
 ## Tests
 
 | File | Purpose |
 |---|---|
-| `app/src/test/java/com/keyfather/app/lock/LockViewModelTest.kt` | Checks that the app starts locked, a blank password stays locked, and unlock then lock works. Runs on your computer without a phone. |
+| `app/src/test/java/com/keyfather/app/lock/LockViewModelTest.kt` | Checks that the app starts locked, unlock then lock works, and the prompt opens only when it should. Runs on your computer without a phone. |
 
 ## Android resources (`app/src/main/`)
 
@@ -44,7 +44,7 @@ Gradle is the tool that turns the code into an installable app (an APK).
 |---|---|
 | `settings.gradle.kts` | Names the project, lists its modules (only `:app` so far) and where libraries are downloaded from. |
 | `build.gradle.kts` | Top-level build file. Declares the plugins the modules can use. |
-| `app/build.gradle.kts` | Build rules for the app: app ID, Android versions (minimum 26, target 35) and the libraries it uses. |
+| `app/build.gradle.kts` | Build rules for the app: app ID, Android versions (minimum Android 16, built for 37.2) and the libraries it uses. |
 | `gradle/libs.versions.toml` | One list of every library and its version. Change versions here. |
 | `gradle.properties` | Settings for Gradle itself, such as how much memory it may use. |
 | `gradlew`, `gradlew.bat` | The Gradle "wrapper" scripts (Mac/Linux and Windows). They run the right Gradle version for this project. |

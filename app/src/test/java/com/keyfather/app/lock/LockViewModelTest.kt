@@ -11,18 +11,37 @@ class LockViewModelTest {
     }
 
     @Test
-    fun blankPasswordStaysLocked() {
+    fun unlockThenLock() {
         val viewModel = LockViewModel()
-        viewModel.unlock("   ")
+        viewModel.unlock()
+        assertFalse(viewModel.isLocked)
+        viewModel.lock()
         assertTrue(viewModel.isLocked)
     }
 
     @Test
-    fun unlockThenLock() {
+    fun promptsOnceOnLaunch() {
         val viewModel = LockViewModel()
-        viewModel.unlock("example")
-        assertFalse(viewModel.isLocked)
-        viewModel.lock()
+        assertTrue(viewModel.consumeUnlockPrompt())
+        assertFalse(viewModel.consumeUnlockPrompt())
+    }
+
+    @Test
+    fun promptsAgainAfterLeaving() {
+        val viewModel = LockViewModel()
+        viewModel.consumeUnlockPrompt()
+        viewModel.unlock()
+        viewModel.lockOnLeave()
         assertTrue(viewModel.isLocked)
+        assertTrue(viewModel.consumeUnlockPrompt())
+    }
+
+    @Test
+    fun lockButtonDoesNotPrompt() {
+        val viewModel = LockViewModel()
+        viewModel.consumeUnlockPrompt()
+        viewModel.unlock()
+        viewModel.lock()
+        assertFalse(viewModel.consumeUnlockPrompt())
     }
 }

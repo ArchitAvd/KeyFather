@@ -1,6 +1,13 @@
 package com.keyfather.app
 
+import android.content.Intent
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+import android.hardware.biometrics.BiometricPrompt
 import android.os.Bundle
+import android.os.CancellationSignal
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,13 +20,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.keyfather.app.lock.LockScreen
 import com.keyfather.app.lock.LockViewModel
 import com.keyfather.app.vault.VaultScreen
 
+// Fingerprint or face (whichever the phone offers to apps), with the screen lock as backup.
+private const val AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+
 class MainActivity : ComponentActivity() {
     private val lockViewModel: LockViewModel by viewModels()
+    private var hasScreenLock by mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,7 +49,9 @@ class MainActivity : ComponentActivity() {
                 Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
                     if (lockViewModel.isLocked) {
                         LockScreen(
-                            onUnlock = lockViewModel::unlock,
+                            hasScreenLock = hasScreenLock,
+                            onUnlock = ::showUnlockPrompt,
+                            onSetUpScreenLock = ::openSecuritySettings,
                             modifier = Modifier.padding(padding),
                         )
                     } else {
@@ -49,11 +65,46 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Checked on every resume: the user may have just added or removed a screen lock.
+        hasScreenLock =
+            getSystemService(BiometricManager::class.java).canAuthenticate(AUTHENTICATORS) ==
+            BiometricManager.BIOMETRIC_SUCCESS
+        if (lockViewModel.consumeUnlockPrompt() && hasScreenLock) {
+            showUnlockPrompt()
+        }
+    }
+
     override fun onStop() {
         super.onStop()
         // Lock when the app leaves the screen, but not for a screen rotation.
         if (!isChangingConfigurations) {
-            lockViewModel.lock()
+            lockViewModel.lockOnLeave()
         }
+    }
+
+    private fun showUnlockPrompt() {
+        // Held by the callback so that a result arriving after a rotation still counts.
+        val viewModel = lockViewModel
+        BiometricPrompt
+            .Builder(this)
+            .setTitle("Unlock Keyfather")
+            .setAllowedAuthenticators(AUTHENTICATORS)
+            .build()
+            .authenticate(
+                CancellationSignal(),
+                mainExecutor,
+                // Errors and cancels need no handling: the lock screen is already underneath.
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        viewModel.unlock()
+                    }
+                },
+            )
+    }
+
+    private fun openSecuritySettings() {
+        startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
     }
 }

@@ -6,12 +6,17 @@ plugins {
 
 android {
     namespace = "com.keyfather.app"
-    compileSdk = 35
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
+    }
 
     defaultConfig {
         applicationId = "com.keyfather.app"
-        minSdk = 26
-        targetSdk = 35
+        minSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
     }

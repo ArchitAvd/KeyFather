@@ -13,17 +13,33 @@ class LockViewModel : ViewModel() {
     var isLocked by mutableStateOf(true)
         private set
 
+    private var unlockPromptPending = true
+
     /**
-     * PLACEHOLDER: any non-blank password unlocks. Nothing is checked or saved yet.
-     * Real verification arrives with the crypto step.
+     * Call only after the phone has confirmed who the user is.
+     * PLACEHOLDER: this only opens the screen. There is no key to release yet.
      */
-    fun unlock(password: String) {
-        if (password.isNotBlank()) {
-            isLocked = false
-        }
+    fun unlock() {
+        isLocked = false
     }
 
     fun lock() {
         isLocked = true
+    }
+
+    /** Locks because the app left the screen, so the next return asks to unlock again. */
+    fun lockOnLeave() {
+        lock()
+        unlockPromptPending = true
+    }
+
+    /**
+     * True once per app launch or return, while locked. It stays false after the user
+     * dismisses the prompt or taps Lock, so the prompt does not reopen by itself.
+     */
+    fun consumeUnlockPrompt(): Boolean {
+        val shouldPrompt = isLocked && unlockPromptPending
+        unlockPromptPending = false
+        return shouldPrompt
     }
 }
