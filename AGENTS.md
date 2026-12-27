@@ -9,13 +9,12 @@ Keyfather is a password manager for Android. It is an early-stage app: the lock 
 ```
 app/src/main/java/com/keyfather/app/   App code
   lock/                                Lock screen and its state
-  vault/                               Post-unlock screen (empty for now)
+  vault/                               Saved logins, add form and app picker (memory only)
 app/src/test/                          JVM unit tests
 app/src/main/res/                      Android resources
 app/build.gradle.kts                   App build config
 gradle/libs.versions.toml              Dependency versions
 .githooks/                             Commit message and pre-commit checks
-docs/PROJECT_GUIDE.md                  Guide to the code
 ```
 
 ## Language and tooling

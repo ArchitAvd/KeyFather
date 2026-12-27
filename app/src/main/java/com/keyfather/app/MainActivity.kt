@@ -14,7 +14,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -28,12 +30,14 @@ import com.keyfather.app.lock.LockScreen
 import com.keyfather.app.lock.LockViewModel
 import com.keyfather.app.lock.PrivacyCover
 import com.keyfather.app.vault.VaultScreen
+import com.keyfather.app.vault.VaultViewModel
 
 // Fingerprint or face (whichever the phone offers to apps), with the screen lock as backup.
 private const val AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
 
 class MainActivity : ComponentActivity() {
     private val lockViewModel: LockViewModel by viewModels()
+    private val vaultViewModel: VaultViewModel by viewModels()
     private var hasScreenLock by mutableStateOf(true)
     private var hasFocus by mutableStateOf(true)
 
@@ -58,8 +62,9 @@ class MainActivity : ComponentActivity() {
                         )
                     } else {
                         VaultScreen(
+                            viewModel = vaultViewModel,
                             onLock = lockViewModel::lock,
-                            modifier = Modifier.padding(padding),
+                            modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
                         )
                     }
                 }

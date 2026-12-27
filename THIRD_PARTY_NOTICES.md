@@ -1,0 +1,11 @@
+# Third-party notices
+
+`ic_visibility.xml`, `ic_visibility_off.xml` and `ic_close.xml` are
+[Material icons](https://fonts.google.com/icons) by Google, Apache 2.0.
+
+The app icons in `app/src/main/res/drawable/app_*.xml` are converted from these libraries.
+Each file names its source. The logos are trademarks of their owners.
+
+- [Simple Icons](https://simpleicons.org) 16.42.0, CC0 1.0.
+- [Font Awesome Free](https://fontawesome.com) 7.3.1 brand icons, by Fonticons, Inc.,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed from SVG to Android vector drawables.
