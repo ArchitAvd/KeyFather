@@ -2,22 +2,52 @@ package com.keyfather.app.vault
 
 import java.security.SecureRandom
 
-const val GENERATED_PASSWORD_LENGTH = 16
+enum class CharacterType(
+    val label: String,
+    val characters: String,
+) {
+    LOWERCASE("Lowercase letters", "abcdefghijklmnopqrstuvwxyz"),
+    UPPERCASE("Uppercase letters", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
+    NUMBERS("Numbers", "0123456789"),
+    SYMBOLS("Symbols", "!@#$%^&*-_=+?"),
+}
 
-val PASSWORD_CHARACTER_SETS =
-    listOf(
-        "abcdefghijklmnopqrstuvwxyz",
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-        "0123456789",
-        "!@#$%^&*-_=+?",
-    )
+/** What generated passwords look like. There is always at least one type. */
+data class PasswordRules(
+    val length: Int = 16,
+    val types: Set<CharacterType> = CharacterType.entries.toSet(),
+) {
+    init {
+        require(length in LENGTHS && types.isNotEmpty())
+    }
 
-/** A random password with at least one character from each set. */
-fun generatePassword(random: SecureRandom = SecureRandom()): String {
+    companion object {
+        val LENGTHS = 8..32
+
+        /** Reads stored values. Anything missing or not allowed gets the default. */
+        fun fromStored(
+            length: Int?,
+            typeNames: Set<String>?,
+        ): PasswordRules {
+            val defaults = PasswordRules()
+            val types = CharacterType.entries.filter { typeNames != null && it.name in typeNames }.toSet()
+            return PasswordRules(
+                length = length?.takeIf { it in LENGTHS } ?: defaults.length,
+                types = types.ifEmpty { defaults.types },
+            )
+        }
+    }
+}
+
+/** A random password with at least one character of each chosen type. */
+fun generatePassword(
+    rules: PasswordRules,
+    random: SecureRandom = SecureRandom(),
+): String {
     fun pick(from: String) = from[random.nextInt(from.length)]
-    val all = PASSWORD_CHARACTER_SETS.joinToString("")
-    val required = PASSWORD_CHARACTER_SETS.map(::pick)
-    val rest = List(GENERATED_PASSWORD_LENGTH - required.size) { pick(all) }
+    val all = rules.types.joinToString("") { it.characters }
+    val required = rules.types.map { pick(it.characters) }
+    val rest = List(rules.length - required.size) { pick(all) }
     // Shuffled so the required characters are not always at the start.
     return (required + rest).shuffled(random).joinToString("")
 }

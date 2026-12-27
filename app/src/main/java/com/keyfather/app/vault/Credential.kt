@@ -54,3 +54,20 @@ fun groupByTarget(entries: List<Credential>): List<EntryGroup> =
             val withLogo = accounts.firstOrNull { (it.target as? EntryTarget.App)?.appId != null }
             EntryGroup(key, (withLogo ?: accounts.first()).target, accounts)
         }
+
+enum class SortOrder(
+    val label: String,
+) {
+    DATE_ADDED("Date added"),
+    NAME("A to Z"),
+}
+
+/** Expects [groups] in the order they were added, as [groupByTarget] returns them. */
+fun sortGroups(
+    groups: List<EntryGroup>,
+    order: SortOrder,
+): List<EntryGroup> =
+    when (order) {
+        SortOrder.DATE_ADDED -> groups
+        SortOrder.NAME -> groups.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.target.name })
+    }

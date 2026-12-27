@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,15 +18,23 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import com.keyfather.app.R
+import com.keyfather.app.settings.AboutScreen
+import com.keyfather.app.settings.AppSettings
+import com.keyfather.app.settings.ClipboardScreen
+import com.keyfather.app.settings.GeneratorScreen
+import com.keyfather.app.settings.LockDelayScreen
 import com.keyfather.app.settings.SettingsScreen
 import com.keyfather.app.settings.ThemeScreen
 import com.keyfather.app.theme.ThemeSettings
@@ -42,16 +51,22 @@ const val NO_ACCOUNT_ID = "No account ID"
 @Composable
 fun VaultScreen(
     viewModel: VaultViewModel,
+    settings: AppSettings,
+    onSettingsChange: (AppSettings) -> Unit,
     theme: ThemeSettings,
     onThemeChange: (ThemeSettings) -> Unit,
     onLock: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     BackHandler(enabled = viewModel.page != VaultPage.LIST, onBack = viewModel::back)
     when (viewModel.page) {
         VaultPage.LIST -> {
             EntryList(
                 entries = viewModel.entries,
+                sortOrder = settings.sortOrder,
+                onSortOrderChange = { onSettingsChange(settings.copy(sortOrder = it)) },
+                onCopyPassword = { copyPassword(context, it, settings.clipboardDelay.millis) },
                 onAdd = viewModel::startAdd,
                 onLock = onLock,
                 onOpenSettings = viewModel::openSettings,
@@ -63,6 +78,7 @@ fun VaultScreen(
         VaultPage.ADD, VaultPage.PICK_APP -> {
             AddEntryScreen(
                 draft = viewModel.draft,
+                passwordRules = settings.passwordRules,
                 saveFailed = viewModel.saveFailed,
                 pickerOpen = viewModel.page == VaultPage.PICK_APP,
                 onDraftChange = viewModel::updateDraft,
@@ -77,8 +93,54 @@ fun VaultScreen(
 
         VaultPage.SETTINGS -> {
             SettingsScreen(
+                settings = settings,
                 theme = theme,
+                onOpenLockDelay = viewModel::openLockDelay,
+                onOpenClipboard = viewModel::openClipboard,
+                onOpenGenerator = viewModel::openGenerator,
                 onOpenTheme = viewModel::openTheme,
+                onOpenAbout = viewModel::openAbout,
+                onBack = viewModel::back,
+                modifier = modifier,
+            )
+        }
+
+        VaultPage.LOCK_DELAY -> {
+            LockDelayScreen(
+                settings = settings,
+                onChange = onSettingsChange,
+                onBack = viewModel::back,
+                modifier = modifier,
+            )
+        }
+
+        VaultPage.CLIPBOARD -> {
+            ClipboardScreen(
+                settings = settings,
+                onChange = onSettingsChange,
+                onBack = viewModel::back,
+                modifier = modifier,
+            )
+        }
+
+        VaultPage.GENERATOR -> {
+            GeneratorScreen(
+                rules = settings.passwordRules,
+                onChange = { onSettingsChange(settings.copy(passwordRules = it)) },
+                onBack = viewModel::back,
+                modifier = modifier,
+            )
+        }
+
+        VaultPage.ABOUT -> {
+            AboutScreen(
+                version =
+                    remember {
+                        context.packageManager
+                            .getPackageInfo(context.packageName, 0)
+                            .versionName
+                            .orEmpty()
+                    },
                 onBack = viewModel::back,
                 modifier = modifier,
             )
@@ -98,6 +160,9 @@ fun VaultScreen(
 @Composable
 private fun EntryList(
     entries: List<Credential>,
+    sortOrder: SortOrder,
+    onSortOrderChange: (SortOrder) -> Unit,
+    onCopyPassword: (String) -> Boolean,
     onAdd: () -> Unit,
     onLock: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -105,7 +170,7 @@ private fun EntryList(
 ) {
     // Forgotten when the app locks, because this list leaves the screen then.
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
-    val groups = groupByTarget(entries)
+    val groups = sortGroups(groupByTarget(entries), sortOrder)
     val openGroup = groups.find { it.key == openKey }
     // Screen readers skip the list while the popup covers it.
     val behindPopup = if (openGroup != null) Modifier.clearAndSetSemantics {} else Modifier
@@ -132,17 +197,23 @@ private fun EntryList(
             if (entries.isEmpty()) {
                 EmptyState(title = "Nothing saved yet", hint = "Tap + to add your first password.")
             } else {
-                LazyColumn(
-                    contentPadding =
-                        PaddingValues(
-                            start = Spacing.large,
-                            end = Spacing.large,
-                            bottom = Spacing.belowFloatingButton,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-                ) {
-                    items(groups, key = { it.key }) { group ->
-                        EntryGroupCard(group, onClick = { openKey = group.key })
+                if (groups.size > 1) {
+                    SortChips(sortOrder, onSortOrderChange)
+                }
+                // A new order starts again from the top of the list.
+                key(sortOrder) {
+                    LazyColumn(
+                        contentPadding =
+                            PaddingValues(
+                                start = Spacing.large,
+                                end = Spacing.large,
+                                bottom = Spacing.belowFloatingButton,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+                    ) {
+                        items(groups, key = { it.key }) { group ->
+                            EntryGroupCard(group, onClick = { openKey = group.key })
+                        }
                     }
                 }
             }
@@ -157,7 +228,23 @@ private fun EntryList(
             Icon(painter = painterResource(R.drawable.ic_add), contentDescription = "Add password")
         }
         openGroup?.let { group ->
-            AccountsDialog(group, onDismiss = { openKey = null })
+            AccountsDialog(group, onCopyPassword = onCopyPassword, onDismiss = { openKey = null })
+        }
+    }
+}
+
+/** Chips rather than a menu, whose own window would bring up the privacy cover. */
+@Composable
+private fun SortChips(
+    selected: SortOrder,
+    onChange: (SortOrder) -> Unit,
+) {
+    Row(
+        modifier = Modifier.padding(horizontal = Spacing.large),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+    ) {
+        SortOrder.entries.forEach { order ->
+            FilterChip(selected = order == selected, onClick = { onChange(order) }, label = { Text(order.label) })
         }
     }
 }

@@ -44,6 +44,7 @@ import com.keyfather.app.ui.SupportingText
 @Composable
 fun AddEntryScreen(
     draft: Draft,
+    passwordRules: PasswordRules,
     saveFailed: Boolean,
     pickerOpen: Boolean,
     onDraftChange: (Draft) -> Unit,
@@ -156,7 +157,7 @@ fun AddEntryScreen(
                     )
                     OutlinedButton(
                         onClick = {
-                            onDraftChange(draft.copy(password = generatePassword()))
+                            onDraftChange(draft.copy(password = generatePassword(passwordRules)))
                             // Shown, so the user can see what they are about to save.
                             passwordVisible = true
                         },

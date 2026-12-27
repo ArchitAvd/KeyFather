@@ -1,13 +1,19 @@
 package com.keyfather.app
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Bundle
 import android.os.CancellationSignal
+import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
+import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,11 +30,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.keyfather.app.lock.LockScreen
 import com.keyfather.app.lock.LockViewModel
 import com.keyfather.app.lock.PrivacyCover
+import com.keyfather.app.settings.PreferencesSettingsStore
+import com.keyfather.app.settings.SettingsViewModel
 import com.keyfather.app.theme.KeyfatherTheme
 import com.keyfather.app.theme.PreferencesThemeStore
 import com.keyfather.app.theme.ThemeViewModel
@@ -38,6 +47,9 @@ import com.keyfather.app.vault.VaultViewModel
 import com.keyfather.app.vault.storage.KeystorePhoneKey
 import com.keyfather.app.vault.storage.PrivateVaultFile
 import com.keyfather.app.vault.storage.VaultStore
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // Android only lets biometrics it rates as strong release a key, with the screen lock as backup.
 private const val AUTHENTICATORS = BIOMETRIC_STRONG or DEVICE_CREDENTIAL
@@ -54,8 +66,31 @@ class MainActivity : ComponentActivity() {
             initializer { ThemeViewModel(PreferencesThemeStore(this@MainActivity)) }
         }
     }
+    private val settingsViewModel: SettingsViewModel by viewModels {
+        viewModelFactory {
+            initializer { SettingsViewModel(PreferencesSettingsStore(this@MainActivity)) }
+        }
+    }
+
+    /** Locks the app while it is away. Null unless it left unlocked, with a delay. */
+    private var lockTimer: Job? = null
     private var hasScreenLock by mutableStateOf(true)
     private var hasFocus by mutableStateOf(true)
+
+    /**
+     * Locks when the screen goes off after the app was left. Android can hold these messages back while the app
+     * is frozen and then deliver only the latest, so the screen coming on also means that it was off.
+     */
+    private val screenReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) {
+                lockViewModel.screenWentOff()
+                vaultViewModel.close()
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,6 +99,11 @@ class MainActivity : ComponentActivity() {
             WindowManager.LayoutParams.FLAG_SECURE,
             WindowManager.LayoutParams.FLAG_SECURE,
         )
+        // Keeps what is on screen from the phone's autofill service. AppTextField does the same for typing.
+        window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        val screenChanges =
+            IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) }
+        registerReceiver(screenReceiver, screenChanges, RECEIVER_NOT_EXPORTED)
         enableEdgeToEdge()
         setContent {
             val theme = themeViewModel.settings
@@ -89,6 +129,8 @@ class MainActivity : ComponentActivity() {
                     } else {
                         VaultScreen(
                             viewModel = vaultViewModel,
+                            settings = settingsViewModel.settings,
+                            onSettingsChange = settingsViewModel::update,
                             theme = theme,
                             onThemeChange = themeViewModel::update,
                             onLock = {
@@ -106,10 +148,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        unregisterReceiver(screenReceiver)
+        super.onDestroy()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // FLAG_SECURE does not hide the live window during the swipe-up gesture, so cover it.
         this.hasFocus = hasFocus
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lockTimer?.cancel()
+        lockTimer = null
+        // Android can freeze the timer while the app is away, so the time is checked here as well.
+        lockViewModel.comeBack(SystemClock.elapsedRealtime(), settingsViewModel.settings.lockDelay.millis)
+        if (lockViewModel.isLocked) vaultViewModel.close()
     }
 
     override fun onResume() {
@@ -127,8 +183,19 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // Lock when the app leaves the screen, but not for a screen rotation.
         if (!isChangingConfigurations) {
-            lockViewModel.lockOnLeave()
-            vaultViewModel.close()
+            val screenOff = !getSystemService(PowerManager::class.java).isInteractive
+            val delayMillis = if (screenOff) 0 else settingsViewModel.settings.lockDelay.millis
+            lockViewModel.leave(SystemClock.elapsedRealtime(), delayMillis)
+            if (lockViewModel.isLocked) {
+                vaultViewModel.close()
+            } else {
+                lockTimer =
+                    lifecycleScope.launch {
+                        delay(delayMillis)
+                        lockViewModel.lockOnLeave()
+                        vaultViewModel.close()
+                    }
+            }
         }
     }
 

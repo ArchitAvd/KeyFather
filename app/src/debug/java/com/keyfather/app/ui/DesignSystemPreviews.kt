@@ -15,6 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.keyfather.app.R
 import com.keyfather.app.lock.LockScreen
+import com.keyfather.app.settings.AboutScreen
+import com.keyfather.app.settings.AppSettings
+import com.keyfather.app.settings.ClipboardScreen
+import com.keyfather.app.settings.GeneratorScreen
+import com.keyfather.app.settings.LockDelayScreen
 import com.keyfather.app.settings.SettingsScreen
 import com.keyfather.app.settings.ThemeScreen
 import com.keyfather.app.theme.KeyfatherTheme
@@ -23,6 +28,7 @@ import com.keyfather.app.vault.AddEntryScreen
 import com.keyfather.app.vault.Draft
 import com.keyfather.app.vault.EntryIcon
 import com.keyfather.app.vault.EntryTarget
+import com.keyfather.app.vault.PasswordRules
 
 // Open this file in Android Studio and choose Split or Design to see everything without running the app.
 // It is in the debug source set, so it is never part of a release build.
@@ -61,6 +67,10 @@ private fun PartsPreview() =
                     RadioRow(label = "Selected", selected = true, onClick = {})
                     RadioRow(label = "Not selected", selected = false, onClick = {})
                 }
+                Column {
+                    SwitchRow(label = "On", checked = true, onCheckedChange = {})
+                    SwitchRow(label = "Off", checked = false, onCheckedChange = {})
+                }
             }
         }
     }
@@ -98,6 +108,7 @@ private fun AddEntryPreview() =
     PreviewTheme {
         AddEntryScreen(
             draft = Draft(),
+            passwordRules = PasswordRules(),
             saveFailed = false,
             pickerOpen = false,
             onDraftChange = {},
@@ -113,7 +124,44 @@ private fun AddEntryPreview() =
 @Composable
 private fun SettingsPreview() =
     PreviewTheme {
-        SettingsScreen(theme = ThemeSettings(), onOpenTheme = {}, onBack = {})
+        SettingsScreen(
+            settings = AppSettings(),
+            theme = ThemeSettings(),
+            onOpenLockDelay = {},
+            onOpenClipboard = {},
+            onOpenGenerator = {},
+            onOpenTheme = {},
+            onOpenAbout = {},
+            onBack = {},
+        )
+    }
+
+@PreviewLightDark
+@Composable
+private fun LockDelayPreview() =
+    PreviewTheme {
+        LockDelayScreen(settings = AppSettings(), onChange = {}, onBack = {})
+    }
+
+@PreviewLightDark
+@Composable
+private fun ClipboardPreview() =
+    PreviewTheme {
+        ClipboardScreen(settings = AppSettings(), onChange = {}, onBack = {})
+    }
+
+@PreviewLightDark
+@Composable
+private fun GeneratorPreview() =
+    PreviewTheme {
+        GeneratorScreen(rules = PasswordRules(), onChange = {}, onBack = {})
+    }
+
+@PreviewLightDark
+@Composable
+private fun AboutPreview() =
+    PreviewTheme {
+        AboutScreen(version = "0.1.0", onBack = {})
     }
 
 @PreviewLightDark

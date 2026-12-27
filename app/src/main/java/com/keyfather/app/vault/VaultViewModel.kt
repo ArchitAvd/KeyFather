@@ -13,7 +13,7 @@ import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.ProviderException
 
-enum class VaultPage { LIST, ADD, PICK_APP, SETTINGS, THEME }
+enum class VaultPage { LIST, ADD, PICK_APP, SETTINGS, LOCK_DELAY, CLIPBOARD, GENERATOR, THEME, ABOUT }
 
 enum class EntryKind { APP, WEBSITE }
 
@@ -48,7 +48,7 @@ enum class VaultProblem {
 
 /**
  * The saved logins and the add form. The logins are here only while the vault is open.
- * An unfinished form survives rotation and locking, but is never written to disk.
+ * An unfinished form survives rotation, but loses its password on locking. It is never written to disk.
  */
 class VaultViewModel(
     private val store: VaultStore,
@@ -83,9 +83,10 @@ class VaultViewModel(
         return true
     }
 
-    /** Forgets the logins and the key. */
+    /** Forgets the logins and the key, and a password that was not saved yet. */
     fun close() {
         saved.clear()
+        draft = draft.copy(password = "")
         store.close()
     }
 
@@ -136,8 +137,24 @@ class VaultViewModel(
         page = VaultPage.SETTINGS
     }
 
+    fun openLockDelay() {
+        page = VaultPage.LOCK_DELAY
+    }
+
+    fun openClipboard() {
+        page = VaultPage.CLIPBOARD
+    }
+
+    fun openGenerator() {
+        page = VaultPage.GENERATOR
+    }
+
     fun openTheme() {
         page = VaultPage.THEME
+    }
+
+    fun openAbout() {
+        page = VaultPage.ABOUT
     }
 
     /** Goes back one page. Leaving the add form discards what was typed. */
@@ -152,7 +169,12 @@ class VaultViewModel(
                 page = VaultPage.LIST
             }
 
-            VaultPage.THEME -> {
+            VaultPage.LOCK_DELAY,
+            VaultPage.CLIPBOARD,
+            VaultPage.GENERATOR,
+            VaultPage.THEME,
+            VaultPage.ABOUT,
+            -> {
                 page = VaultPage.SETTINGS
             }
 

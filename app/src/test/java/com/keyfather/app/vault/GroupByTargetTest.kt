@@ -31,6 +31,15 @@ class GroupByTargetTest {
     }
 
     @Test
+    fun sortingByNameIgnoresCaseAndDateAddedKeepsTheOrder() {
+        val names = listOf("zoom", "Bank", "amazon")
+        val groups = groupByTarget(names.mapIndexed { i, name -> login(i.toLong(), EntryTarget.App(name)) })
+
+        assertEquals(names, sortGroups(groups, SortOrder.DATE_ADDED).map { it.target.name })
+        assertEquals(listOf("amazon", "Bank", "zoom"), sortGroups(groups, SortOrder.NAME).map { it.target.name })
+    }
+
+    @Test
     fun anAppAndAWebsiteStaySeparate() {
         val entries = listOf(login(0, github), login(1, EntryTarget.Website("github")))
 

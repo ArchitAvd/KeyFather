@@ -1,5 +1,6 @@
 package com.keyfather.app.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,22 +14,49 @@ import androidx.compose.ui.Modifier
 import com.keyfather.app.theme.ThemeSettings
 import com.keyfather.app.ui.AppCard
 import com.keyfather.app.ui.ScreenHeader
+import com.keyfather.app.ui.SectionTitle
 import com.keyfather.app.ui.Spacing
 import com.keyfather.app.ui.SupportingText
 
 /** The list of settings. Each one opens its own page. */
 @Composable
 fun SettingsScreen(
+    settings: AppSettings,
     theme: ThemeSettings,
+    onOpenLockDelay: () -> Unit,
+    onOpenClipboard: () -> Unit,
+    onOpenGenerator: () -> Unit,
     onOpenTheme: () -> Unit,
+    onOpenAbout: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SettingsPage(title = "Settings", onBack = onBack, modifier = modifier) {
-        AppCard(onClick = onOpenTheme) {
-            Text("App theme", style = MaterialTheme.typography.titleMedium)
-            SupportingText("${theme.mode.label}, ${theme.color.label}")
+        val nextSection = Modifier.padding(top = Spacing.extraLarge)
+        SectionTitle("Security")
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            SettingCard("Lock after leaving", settings.lockDelay.label, onOpenLockDelay)
+            SettingCard("Clear copied passwords", settings.clipboardDelay.label, onOpenClipboard)
         }
+        SectionTitle("Passwords", modifier = nextSection)
+        SettingCard("Password generator", "${settings.passwordRules.length} characters", onOpenGenerator)
+        SectionTitle("Appearance", modifier = nextSection)
+        SettingCard("App theme", "${theme.mode.label}, ${theme.color.label}", onOpenTheme)
+        SectionTitle("About", modifier = nextSection)
+        SettingCard("About Keyfather", "Version and how your logins are protected", onOpenAbout)
+    }
+}
+
+/** The name of a setting, with what it is set to underneath. */
+@Composable
+private fun SettingCard(
+    title: String,
+    detail: String,
+    onClick: () -> Unit,
+) {
+    AppCard(onClick = onClick) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        SupportingText(detail)
     }
 }
 

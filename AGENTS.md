@@ -9,7 +9,7 @@ Keyfather is a password manager for Android. It is an early-stage app. Logins ar
 ```
 app/src/main/java/com/keyfather/app/   App code
   lock/                                Lock screen and its state
-  settings/                            Settings page and app theme page
+  settings/                            Settings page, the pages it opens and the stored settings
   theme/                               Colour schemes and the stored theme choice
   ui/                                  Design system: spacing and shared parts
   vault/                               Saved logins, add form and app picker
@@ -31,8 +31,8 @@ Material 3 sets the look. Use the parts in `ui/` before adding new ones.
 - Gaps and paddings come from `Spacing`. The edge of a screen is `Spacing.large`. Sizes of things stay where they are used.
 - Screens: `BrandLayout` in front of the lock, `ScreenHeader` behind it. All but the vault list have its back arrow.
 - Text: `SectionTitle` for groups, `SupportingText` for help and detail, `EmptyState` where a list has nothing to show.
-- Content: `AppCard` for tappable cards, `AppTextField` for typing, `RadioRow` for one choice of several.
-- Popups are `PopupOverlay`, never a dialog window, which would bring up the privacy cover.
+- Content: `AppCard` for tappable cards, `AppTextField` for typing, `RadioRow` for one choice of several, `SwitchRow` for on or off.
+- Popups are `PopupOverlay`, never a dialog or menu window, which would bring up the privacy cover.
 - Buttons: `Button` for the main action, `OutlinedButton` or `OutlinedActionIcon` for secondary actions, `TextButton` for Cancel and Close, `ActionIcon` inside fields and rows. The floating button is only for adding a login.
 - Actions that delete something use the `error` colour and ask first in a `PopupOverlay`.
 - Icons are Material vector drawables (`ic_*`), not typed characters. An icon that stands alone needs a `contentDescription`.

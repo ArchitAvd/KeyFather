@@ -131,15 +131,16 @@ class VaultViewModelTest {
     }
 
     @Test
-    fun lockingKeepsAnUnfinishedForm() {
+    fun lockingKeepsAnUnfinishedFormButNotItsPassword() {
         val viewModel = openViewModel()
         viewModel.startAdd()
-        viewModel.updateDraft(Draft(password = "x"))
+        viewModel.updateDraft(Draft(app = app, username = "alex", password = "x"))
         viewModel.close()
+        assertEquals("", viewModel.draft.password)
         viewModel.unlock()
 
         assertEquals(VaultPage.ADD, viewModel.page)
-        assertEquals("x", viewModel.draft.password)
+        assertEquals(Draft(app = app, username = "alex"), viewModel.draft)
     }
 
     @Test
@@ -193,5 +194,25 @@ class VaultViewModelTest {
         assertNull(viewModel.prepareUnlock())
         assertEquals(VaultProblem.DAMAGED, viewModel.problem)
         assertArrayEquals(byteArrayOf(1, 2, 3), file.bytes)
+    }
+
+    @Test
+    fun backFromEachSettingGoesToSettings() {
+        val viewModel = openViewModel()
+        val pages =
+            mapOf(
+                VaultPage.LOCK_DELAY to viewModel::openLockDelay,
+                VaultPage.CLIPBOARD to viewModel::openClipboard,
+                VaultPage.GENERATOR to viewModel::openGenerator,
+                VaultPage.THEME to viewModel::openTheme,
+                VaultPage.ABOUT to viewModel::openAbout,
+            )
+        for ((page, open) in pages) {
+            viewModel.openSettings()
+            open()
+            assertEquals(page, viewModel.page)
+            viewModel.back()
+            assertEquals(VaultPage.SETTINGS, viewModel.page)
+        }
     }
 }
