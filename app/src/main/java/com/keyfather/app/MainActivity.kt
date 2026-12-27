@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.keyfather.app.lock.LockScreen
 import com.keyfather.app.lock.LockViewModel
+import com.keyfather.app.lock.PrivacyCover
 import com.keyfather.app.vault.VaultScreen
 
 // Fingerprint or face (whichever the phone offers to apps), with the screen lock as backup.
@@ -34,6 +35,7 @@ private const val AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
 class MainActivity : ComponentActivity() {
     private val lockViewModel: LockViewModel by viewModels()
     private var hasScreenLock by mutableStateOf(true)
+    private var hasFocus by mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,8 +63,17 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+                if (!hasFocus) {
+                    PrivacyCover()
+                }
             }
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // FLAG_SECURE does not hide the live window during the swipe-up gesture, so cover it.
+        this.hasFocus = hasFocus
     }
 
     override fun onResume() {
