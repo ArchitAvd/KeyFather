@@ -15,10 +15,7 @@ class LockViewModel : ViewModel() {
 
     private var unlockPromptPending = true
 
-    /**
-     * Call only after the phone has confirmed who the user is.
-     * PLACEHOLDER: this only opens the screen. There is no key to release yet.
-     */
+    /** Call only after the vault has been decrypted. This just switches the screen. */
     fun unlock() {
         isLocked = false
     }

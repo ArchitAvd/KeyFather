@@ -63,6 +63,7 @@ fun VaultScreen(
         VaultPage.ADD, VaultPage.PICK_APP -> {
             AddEntryScreen(
                 draft = viewModel.draft,
+                saveFailed = viewModel.saveFailed,
                 pickerOpen = viewModel.page == VaultPage.PICK_APP,
                 onDraftChange = viewModel::updateDraft,
                 onPickApp = viewModel::pickApp,
@@ -125,7 +126,7 @@ private fun EntryList(
                 },
             )
             SupportingText(
-                "Not saved yet: use made-up passwords.",
+                "Saved on this phone only. There is no backup yet.",
                 modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.small),
             )
             if (entries.isEmpty()) {

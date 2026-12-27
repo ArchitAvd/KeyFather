@@ -25,7 +25,7 @@ sealed interface EntryTarget {
     }
 }
 
-/** A saved login. Held in memory only, so it is lost when the app's process ends. */
+/** A saved login. In memory only while the vault is open; on disk it is always encrypted. */
 data class Credential(
     val id: Long,
     val target: EntryTarget,

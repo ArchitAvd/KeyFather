@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Keyfather is a password manager for Android. It is an early-stage app: the lock screen is a placeholder and nothing is encrypted yet. Only the theme choice is stored; logins are kept in memory. Do not treat it as secure or handle real credentials until the crypto and storage steps are done.
+Keyfather is a password manager for Android. It is an early-stage app. Logins are stored in one AES-GCM encrypted file, whose key the Android Keystore releases only after the user authenticates. There is no backup or export yet: losing the phone or removing its screen lock loses the logins. Do not handle real credentials until export exists.
 
 ## Structure
 
@@ -12,7 +12,8 @@ app/src/main/java/com/keyfather/app/   App code
   settings/                            Settings page and app theme page
   theme/                               Colour schemes and the stored theme choice
   ui/                                  Design system: spacing and shared parts
-  vault/                               Saved logins, add form and app picker (memory only)
+  vault/                               Saved logins, add form and app picker
+    storage/                           Encryption, Keystore key and the vault file
 app/src/debug/                         Design system previews for Android Studio
 app/src/test/                          JVM unit tests
 app/src/main/res/                      Android resources

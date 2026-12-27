@@ -5,6 +5,13 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.keyfather.app.vault.storage.PhoneKeyLostException
+import com.keyfather.app.vault.storage.UnlockRequest
+import com.keyfather.app.vault.storage.VaultDamagedException
+import com.keyfather.app.vault.storage.VaultStore
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 
 enum class VaultPage { LIST, ADD, PICK_APP, SETTINGS, THEME }
 
@@ -29,11 +36,23 @@ data class Draft(
     val canSave: Boolean get() = target != null && password.isNotEmpty()
 }
 
+/** Why the vault could not be opened. */
+enum class VaultProblem {
+    /** The phone key is gone, so the logins can never be read again. */
+    KEY_LOST,
+    DAMAGED,
+
+    /** Possibly temporary, so worth trying again. */
+    FAILED,
+}
+
 /**
- * The saved logins and the add form. They survive rotation and locking, but are not written
- * to disk or to saved instance state, so they are lost when the app's process ends.
+ * The saved logins and the add form. The logins are here only while the vault is open.
+ * An unfinished form survives rotation and locking, but is never written to disk.
  */
-class VaultViewModel : ViewModel() {
+class VaultViewModel(
+    private val store: VaultStore,
+) : ViewModel() {
     private val saved = mutableStateListOf<Credential>()
     private var nextId = 0L
 
@@ -45,12 +64,62 @@ class VaultViewModel : ViewModel() {
     var draft by mutableStateOf(Draft())
         private set
 
+    /** True after a save failed, until the form changes. */
+    var saveFailed by mutableStateOf(false)
+        private set
+
+    var problem by mutableStateOf<VaultProblem?>(null)
+        private set
+
+    /** The first half of unlocking. Null if it failed, and then [problem] says why. */
+    fun prepareUnlock(): UnlockRequest? = attempt { store.prepareUnlock() }
+
+    /** Call once the user has authenticated for [request]. True if the logins were decrypted. */
+    fun open(request: UnlockRequest): Boolean {
+        val logins = attempt { store.open(request) } ?: return false
+        saved.clear()
+        saved.addAll(logins)
+        nextId = (logins.maxOfOrNull { it.id } ?: -1) + 1
+        return true
+    }
+
+    /** Forgets the logins and the key. */
+    fun close() {
+        saved.clear()
+        store.close()
+    }
+
+    /** Deletes every saved login for good, so that a new vault can be made. */
+    fun startOver() {
+        saved.clear()
+        attempt { store.deleteAll() }
+    }
+
+    override fun onCleared() = close()
+
+    private fun <T> attempt(action: () -> T): T? {
+        problem = null
+        try {
+            return action()
+        } catch (_: PhoneKeyLostException) {
+            problem = VaultProblem.KEY_LOST
+        } catch (_: VaultDamagedException) {
+            problem = VaultProblem.DAMAGED
+        } catch (e: Exception) {
+            if (!e.isStorageFailure()) throw e
+            problem = VaultProblem.FAILED
+        }
+        return null
+    }
+
     fun startAdd() {
+        saveFailed = false
         draft = Draft()
         page = VaultPage.ADD
     }
 
     fun updateDraft(newDraft: Draft) {
+        saveFailed = false
         draft = newDraft
     }
 
@@ -98,8 +167,21 @@ class VaultViewModel : ViewModel() {
     fun save() {
         val target = draft.target ?: return
         if (!draft.canSave) return
-        saved.add(Credential(nextId++, target, draft.username.trim(), draft.password))
+        val login = Credential(nextId, target, draft.username.trim(), draft.password)
+        try {
+            store.save(saved + login)
+        } catch (e: Exception) {
+            if (!e.isStorageFailure()) throw e
+            saveFailed = true
+            return
+        }
+        saveFailed = false
+        nextId++
+        saved.add(login)
         draft = Draft()
         page = VaultPage.LIST
     }
 }
+
+/** Disk and Keystore errors. Anything else is a bug and should not be hidden. */
+private fun Exception.isStorageFailure() = this is IOException || this is GeneralSecurityException || this is ProviderException

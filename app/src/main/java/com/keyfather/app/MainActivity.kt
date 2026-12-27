@@ -2,7 +2,7 @@ package com.keyfather.app
 
 import android.content.Intent
 import android.hardware.biometrics.BiometricManager
-import android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Bundle
@@ -35,13 +35,20 @@ import com.keyfather.app.theme.ThemeViewModel
 import com.keyfather.app.theme.isDark
 import com.keyfather.app.vault.VaultScreen
 import com.keyfather.app.vault.VaultViewModel
+import com.keyfather.app.vault.storage.KeystorePhoneKey
+import com.keyfather.app.vault.storage.PrivateVaultFile
+import com.keyfather.app.vault.storage.VaultStore
 
-// Fingerprint or face (whichever the phone offers to apps), with the screen lock as backup.
-private const val AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+// Android only lets biometrics it rates as strong release a key, with the screen lock as backup.
+private const val AUTHENTICATORS = BIOMETRIC_STRONG or DEVICE_CREDENTIAL
 
 class MainActivity : ComponentActivity() {
     private val lockViewModel: LockViewModel by viewModels()
-    private val vaultViewModel: VaultViewModel by viewModels()
+    private val vaultViewModel: VaultViewModel by viewModels {
+        viewModelFactory {
+            initializer { VaultViewModel(VaultStore(PrivateVaultFile(this@MainActivity), KeystorePhoneKey())) }
+        }
+    }
     private val themeViewModel: ThemeViewModel by viewModels {
         viewModelFactory {
             initializer { ThemeViewModel(PreferencesThemeStore(this@MainActivity)) }
@@ -73,8 +80,10 @@ class MainActivity : ComponentActivity() {
                     if (lockViewModel.isLocked) {
                         LockScreen(
                             hasScreenLock = hasScreenLock,
+                            problem = vaultViewModel.problem,
                             onUnlock = ::showUnlockPrompt,
                             onSetUpScreenLock = ::openSecuritySettings,
+                            onStartOver = vaultViewModel::startOver,
                             modifier = Modifier.padding(padding),
                         )
                     } else {
@@ -82,7 +91,10 @@ class MainActivity : ComponentActivity() {
                             viewModel = vaultViewModel,
                             theme = theme,
                             onThemeChange = themeViewModel::update,
-                            onLock = lockViewModel::lock,
+                            onLock = {
+                                lockViewModel.lock()
+                                vaultViewModel.close()
+                            },
                             modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
                         )
                     }
@@ -116,24 +128,30 @@ class MainActivity : ComponentActivity() {
         // Lock when the app leaves the screen, but not for a screen rotation.
         if (!isChangingConfigurations) {
             lockViewModel.lockOnLeave()
+            vaultViewModel.close()
         }
     }
 
     private fun showUnlockPrompt() {
+        // Null when the vault cannot be opened. The lock screen then says why.
+        val request = vaultViewModel.prepareUnlock() ?: return
         // Held by the callback so that a result arriving after a rotation still counts.
-        val viewModel = lockViewModel
+        val lock = lockViewModel
+        val vault = vaultViewModel
         BiometricPrompt
             .Builder(this)
             .setTitle("Unlock Keyfather")
             .setAllowedAuthenticators(AUTHENTICATORS)
             .build()
             .authenticate(
+                BiometricPrompt.CryptoObject(request.cipher),
                 CancellationSignal(),
                 mainExecutor,
                 // Errors and cancels need no handling: the lock screen is already underneath.
                 object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        viewModel.unlock()
+                        // The success alone is not trusted: the logins have to decrypt too.
+                        if (vault.open(request)) lock.unlock()
                     }
                 },
             )

@@ -1,21 +1,40 @@
 package com.keyfather.app.vault
 
+import com.keyfather.app.vault.storage.FakePhoneKey
+import com.keyfather.app.vault.storage.FakeVaultFile
+import com.keyfather.app.vault.storage.VaultStore
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VaultViewModelTest {
     private val app = EntryTarget.App("GitHub", "github")
+    private val file = FakeVaultFile()
+    private val phoneKey = FakePhoneKey()
+
+    private fun newViewModel() = VaultViewModel(VaultStore(file, phoneKey))
+
+    private fun VaultViewModel.unlock() = open(prepareUnlock()!!)
+
+    private fun openViewModel() = newViewModel().also { assertTrue(it.unlock()) }
+
+    private fun VaultViewModel.add(password: String) {
+        startAdd()
+        updateDraft(Draft(app = app, password = password))
+        save()
+    }
 
     @Test
     fun startsEmpty() {
-        assertTrue(VaultViewModel().entries.isEmpty())
+        assertTrue(openViewModel().entries.isEmpty())
     }
 
     @Test
     fun savingAnAppEntryAddsItAndClearsTheForm() {
-        val viewModel = VaultViewModel()
+        val viewModel = openViewModel()
         viewModel.startAdd()
         viewModel.pickApp()
         viewModel.chooseApp(app)
@@ -33,7 +52,7 @@ class VaultViewModelTest {
 
     @Test
     fun websiteAddressIsTrimmed() {
-        val viewModel = VaultViewModel()
+        val viewModel = openViewModel()
         viewModel.startAdd()
         viewModel.updateDraft(Draft(kind = EntryKind.WEBSITE, address = " example.com ", password = "x"))
         viewModel.save()
@@ -49,7 +68,7 @@ class VaultViewModelTest {
         // An app chosen earlier does not count once the form is switched to Website.
         assertFalse(Draft(kind = EntryKind.WEBSITE, app = app, password = "x").canSave)
 
-        val viewModel = VaultViewModel()
+        val viewModel = openViewModel()
         viewModel.startAdd()
         viewModel.save()
         assertTrue(viewModel.entries.isEmpty())
@@ -58,7 +77,7 @@ class VaultViewModelTest {
 
     @Test
     fun backFromThePickerKeepsTheForm() {
-        val viewModel = VaultViewModel()
+        val viewModel = openViewModel()
         viewModel.startAdd()
         viewModel.updateDraft(Draft(password = "x"))
         viewModel.pickApp()
@@ -70,7 +89,7 @@ class VaultViewModelTest {
 
     @Test
     fun cancelDiscardsTheForm() {
-        val viewModel = VaultViewModel()
+        val viewModel = openViewModel()
         viewModel.startAdd()
         viewModel.updateDraft(Draft(app = app, password = "x"))
         viewModel.back()
@@ -82,7 +101,7 @@ class VaultViewModelTest {
 
     @Test
     fun backFromTheThemePageGoesThroughSettings() {
-        val viewModel = VaultViewModel()
+        val viewModel = openViewModel()
         viewModel.openSettings()
         assertEquals(VaultPage.SETTINGS, viewModel.page)
         viewModel.openTheme()
@@ -98,5 +117,81 @@ class VaultViewModelTest {
     fun websiteNameDropsTheSchemeAndWww() {
         assertEquals("example.com", EntryTarget.Website("https://www.example.com/").name)
         assertEquals("example.com/login", EntryTarget.Website("example.com/login").name)
+    }
+
+    @Test
+    fun closingForgetsTheLoginsAndOpeningBringsThemBack() {
+        val viewModel = openViewModel()
+        viewModel.add("one")
+        viewModel.close()
+        assertTrue(viewModel.entries.isEmpty())
+
+        assertTrue(viewModel.unlock())
+        assertEquals("one", viewModel.entries.single().password)
+    }
+
+    @Test
+    fun lockingKeepsAnUnfinishedForm() {
+        val viewModel = openViewModel()
+        viewModel.startAdd()
+        viewModel.updateDraft(Draft(password = "x"))
+        viewModel.close()
+        viewModel.unlock()
+
+        assertEquals(VaultPage.ADD, viewModel.page)
+        assertEquals("x", viewModel.draft.password)
+    }
+
+    @Test
+    fun idsStayUniqueAfterARestart() {
+        openViewModel().apply {
+            add("one")
+            add("two")
+        }
+        val viewModel = openViewModel()
+        viewModel.add("three")
+
+        assertEquals(listOf("one", "two", "three"), viewModel.entries.map { it.password })
+        assertEquals(3, viewModel.entries.distinctBy { it.id }.size)
+    }
+
+    @Test
+    fun aFailedSaveKeepsTheForm() {
+        val viewModel = openViewModel()
+        file.failWrites = true
+        viewModel.add("one")
+
+        assertTrue(viewModel.saveFailed)
+        assertTrue(viewModel.entries.isEmpty())
+        assertEquals(VaultPage.ADD, viewModel.page)
+        assertEquals("one", viewModel.draft.password)
+
+        file.failWrites = false
+        viewModel.save()
+        assertFalse(viewModel.saveFailed)
+        assertEquals("one", viewModel.entries.single().password)
+    }
+
+    @Test
+    fun aLostKeyIsExplainedUntilStartingOver() {
+        openViewModel().add("one")
+        phoneKey.key = null
+        val viewModel = newViewModel()
+        assertNull(viewModel.prepareUnlock())
+        assertEquals(VaultProblem.KEY_LOST, viewModel.problem)
+
+        viewModel.startOver()
+        assertNull(viewModel.problem)
+        assertTrue(viewModel.unlock())
+        assertTrue(viewModel.entries.isEmpty())
+    }
+
+    @Test
+    fun aDamagedFileIsReportedAndKept() {
+        file.bytes = byteArrayOf(1, 2, 3)
+        val viewModel = newViewModel()
+        assertNull(viewModel.prepareUnlock())
+        assertEquals(VaultProblem.DAMAGED, viewModel.problem)
+        assertArrayEquals(byteArrayOf(1, 2, 3), file.bytes)
     }
 }

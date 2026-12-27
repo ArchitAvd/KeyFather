@@ -83,7 +83,13 @@ private fun EmptyStatePreview() =
 @Composable
 private fun LockPreview() =
     PreviewTheme {
-        LockScreen(hasScreenLock = true, onUnlock = {}, onSetUpScreenLock = {})
+        LockScreen(
+            hasScreenLock = true,
+            problem = null,
+            onUnlock = {},
+            onSetUpScreenLock = {},
+            onStartOver = {},
+        )
     }
 
 @PreviewLightDark
@@ -92,6 +98,7 @@ private fun AddEntryPreview() =
     PreviewTheme {
         AddEntryScreen(
             draft = Draft(),
+            saveFailed = false,
             pickerOpen = false,
             onDraftChange = {},
             onPickApp = {},

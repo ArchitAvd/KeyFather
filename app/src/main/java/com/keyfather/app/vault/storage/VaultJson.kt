@@ -1,0 +1,62 @@
+package com.keyfather.app.vault.storage
+
+import com.keyfather.app.vault.Credential
+import com.keyfather.app.vault.EntryTarget
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+// Separate from the app's own types, so those can change without breaking saved files.
+
+@Serializable
+private data class StoredVault(
+    val logins: List<StoredLogin>,
+)
+
+@Serializable
+private data class StoredLogin(
+    val id: Long,
+    val kind: StoredKind,
+    /** The app's label, or the website's address. */
+    val target: String,
+    val appId: String? = null,
+    val username: String,
+    val password: String,
+)
+
+@Serializable
+private enum class StoredKind {
+    @SerialName("app")
+    APP,
+
+    @SerialName("website")
+    WEBSITE,
+}
+
+fun encodeLogins(logins: List<Credential>): ByteArray = Json.encodeToString(StoredVault(logins.map { it.toStored() })).encodeToByteArray()
+
+fun decodeLogins(json: ByteArray): List<Credential> =
+    try {
+        Json.decodeFromString<StoredVault>(json.decodeToString()).logins.map { it.toCredential() }
+    } catch (_: IllegalArgumentException) {
+        // The original error is dropped on purpose: its message can quote the logins.
+        throw VaultDamagedException("Unreadable logins")
+    }
+
+private fun Credential.toStored() =
+    when (val target = target) {
+        is EntryTarget.App -> StoredLogin(id, StoredKind.APP, target.label, target.appId, username, password)
+        is EntryTarget.Website -> StoredLogin(id, StoredKind.WEBSITE, target.address, null, username, password)
+    }
+
+private fun StoredLogin.toCredential() =
+    Credential(
+        id = id,
+        target =
+            when (kind) {
+                StoredKind.APP -> EntryTarget.App(target, appId)
+                StoredKind.WEBSITE -> EntryTarget.Website(target)
+            },
+        username = username,
+        password = password,
+    )

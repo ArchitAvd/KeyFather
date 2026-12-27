@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +44,7 @@ import com.keyfather.app.ui.SupportingText
 @Composable
 fun AddEntryScreen(
     draft: Draft,
+    saveFailed: Boolean,
     pickerOpen: Boolean,
     onDraftChange: (Draft) -> Unit,
     onPickApp: () -> Unit,
@@ -161,6 +163,9 @@ fun AddEntryScreen(
                     ) {
                         Text("Generate")
                     }
+                }
+                if (saveFailed) {
+                    Text("Could not save. Please try again.", color = MaterialTheme.colorScheme.error)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     Button(onClick = onSave, enabled = draft.canSave) {
