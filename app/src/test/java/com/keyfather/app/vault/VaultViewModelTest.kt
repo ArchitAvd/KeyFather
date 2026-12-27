@@ -81,6 +81,20 @@ class VaultViewModelTest {
     }
 
     @Test
+    fun backFromTheThemePageGoesThroughSettings() {
+        val viewModel = VaultViewModel()
+        viewModel.openSettings()
+        assertEquals(VaultPage.SETTINGS, viewModel.page)
+        viewModel.openTheme()
+        assertEquals(VaultPage.THEME, viewModel.page)
+
+        viewModel.back()
+        assertEquals(VaultPage.SETTINGS, viewModel.page)
+        viewModel.back()
+        assertEquals(VaultPage.LIST, viewModel.page)
+    }
+
+    @Test
     fun websiteNameDropsTheSchemeAndWww() {
         assertEquals("example.com", EntryTarget.Website("https://www.example.com/").name)
         assertEquals("example.com/login", EntryTarget.Website("example.com/login").name)

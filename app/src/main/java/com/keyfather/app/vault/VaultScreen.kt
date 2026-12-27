@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -23,17 +25,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.keyfather.app.R
+import com.keyfather.app.settings.SettingsScreen
+import com.keyfather.app.settings.ThemeScreen
+import com.keyfather.app.theme.ThemeSettings
 
 const val NO_ACCOUNT_ID = "No account ID"
 
-/** Everything behind the lock: the list of logins, the add form and the app picker. */
+/** Everything behind the lock: the list of logins, the add form, the app picker and the settings. */
 @Composable
 fun VaultScreen(
     viewModel: VaultViewModel,
+    theme: ThemeSettings,
+    onThemeChange: (ThemeSettings) -> Unit,
     onLock: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -44,6 +53,7 @@ fun VaultScreen(
                 entries = viewModel.entries,
                 onAdd = viewModel::startAdd,
                 onLock = onLock,
+                onOpenSettings = viewModel::openSettings,
                 modifier = modifier,
             )
         }
@@ -62,6 +72,24 @@ fun VaultScreen(
                 modifier = modifier,
             )
         }
+
+        VaultPage.SETTINGS -> {
+            SettingsScreen(
+                theme = theme,
+                onOpenTheme = viewModel::openTheme,
+                onBack = viewModel::back,
+                modifier = modifier,
+            )
+        }
+
+        VaultPage.THEME -> {
+            ThemeScreen(
+                settings = theme,
+                onChange = onThemeChange,
+                onBack = viewModel::back,
+                modifier = modifier,
+            )
+        }
     }
 }
 
@@ -70,6 +98,7 @@ private fun EntryList(
     entries: List<Credential>,
     onAdd: () -> Unit,
     onLock: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Forgotten when the app locks, because this list leaves the screen then.
@@ -87,8 +116,16 @@ private fun EntryList(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Your vault", style = MaterialTheme.typography.headlineMedium)
-                OutlinedButton(onClick = onLock) {
-                    Text("Lock")
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(onClick = onLock) {
+                        Text("Lock")
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(painter = painterResource(R.drawable.ic_settings), contentDescription = "Settings")
+                    }
                 }
             }
             Text(

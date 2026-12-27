@@ -13,22 +13,26 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.keyfather.app.lock.LockScreen
 import com.keyfather.app.lock.LockViewModel
 import com.keyfather.app.lock.PrivacyCover
+import com.keyfather.app.theme.KeyfatherTheme
+import com.keyfather.app.theme.PreferencesThemeStore
+import com.keyfather.app.theme.ThemeViewModel
+import com.keyfather.app.theme.isDark
 import com.keyfather.app.vault.VaultScreen
 import com.keyfather.app.vault.VaultViewModel
 
@@ -38,6 +42,11 @@ private const val AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
 class MainActivity : ComponentActivity() {
     private val lockViewModel: LockViewModel by viewModels()
     private val vaultViewModel: VaultViewModel by viewModels()
+    private val themeViewModel: ThemeViewModel by viewModels {
+        viewModelFactory {
+            initializer { ThemeViewModel(PreferencesThemeStore(this@MainActivity)) }
+        }
+    }
     private var hasScreenLock by mutableStateOf(true)
     private var hasFocus by mutableStateOf(true)
 
@@ -50,8 +59,16 @@ class MainActivity : ComponentActivity() {
         )
         enableEdgeToEdge()
         setContent {
-            val colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
-            MaterialTheme(colorScheme = colors) {
+            val theme = themeViewModel.settings
+            val dark = theme.mode.isDark()
+            // The app's mode can differ from the phone's, so the system bar icons have to follow it.
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            KeyfatherTheme(theme) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
                     if (lockViewModel.isLocked) {
                         LockScreen(
@@ -63,6 +80,8 @@ class MainActivity : ComponentActivity() {
                     } else {
                         VaultScreen(
                             viewModel = vaultViewModel,
+                            theme = theme,
+                            onThemeChange = themeViewModel::update,
                             onLock = lockViewModel::lock,
                             modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
                         )

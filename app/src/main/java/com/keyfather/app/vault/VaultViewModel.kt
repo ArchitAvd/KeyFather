@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 
-enum class VaultPage { LIST, ADD, PICK_APP }
+enum class VaultPage { LIST, ADD, PICK_APP, SETTINGS, THEME }
 
 enum class EntryKind { APP, WEBSITE }
 
@@ -63,6 +63,14 @@ class VaultViewModel : ViewModel() {
         page = VaultPage.ADD
     }
 
+    fun openSettings() {
+        page = VaultPage.SETTINGS
+    }
+
+    fun openTheme() {
+        page = VaultPage.THEME
+    }
+
     /** Goes back one page. Leaving the add form discards what was typed. */
     fun back() {
         when (page) {
@@ -72,6 +80,14 @@ class VaultViewModel : ViewModel() {
 
             VaultPage.ADD -> {
                 draft = Draft()
+                page = VaultPage.LIST
+            }
+
+            VaultPage.THEME -> {
+                page = VaultPage.SETTINGS
+            }
+
+            VaultPage.SETTINGS -> {
                 page = VaultPage.LIST
             }
 
