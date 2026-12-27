@@ -1,4 +1,4 @@
-package com.keyfather.app.vault
+package com.keyfather.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -39,7 +40,7 @@ fun PopupOverlay(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f))
                 .clickable(interactionSource = null, indication = null, onClickLabel = "Close", onClick = onDismiss)
-                .padding(24.dp),
+                .padding(Spacing.extraLarge),
         contentAlignment = Alignment.Center,
     ) {
         // The surface keeps taps inside the popup from reaching the background behind it.
@@ -51,15 +52,19 @@ fun PopupOverlay(
                     .heightIn(max = 480.dp)
                     .semantics { paneTitle = title },
             shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = 6.dp,
+            color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(Spacing.large)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
                     TextButton(onClick = onDismiss) {
                         Text("Close")
                     }

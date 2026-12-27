@@ -35,8 +35,11 @@ class ColorSchemesTest {
                     "secondaryContainer" to (scheme.onSecondaryContainer to scheme.secondaryContainer),
                     "background" to (scheme.onBackground to scheme.background),
                     "surface" to (scheme.onSurface to scheme.surface),
-                    "card" to (scheme.onSurface to scheme.surfaceContainerHighest),
-                    "card detail" to (scheme.onSurfaceVariant to scheme.surfaceContainerHighest),
+                    "card and popup" to (scheme.onSurface to scheme.surfaceContainer),
+                    "card and popup detail" to (scheme.onSurfaceVariant to scheme.surfaceContainer),
+                    "popup button" to (scheme.primary to scheme.surfaceContainer),
+                    "entry icon" to (scheme.onSurface to scheme.surfaceContainerHighest),
+                    "supporting text" to (scheme.onSurfaceVariant to scheme.background),
                     "primary text" to (scheme.primary to scheme.background),
                 )
             for ((role, colors) in pairs) {

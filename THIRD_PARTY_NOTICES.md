@@ -1,7 +1,7 @@
 # Third-party notices
 
 `ic_visibility.xml`, `ic_visibility_off.xml`, `ic_close.xml`, `ic_settings.xml`,
-`ic_arrow_back.xml` and `ic_check.xml` are
+`ic_arrow_back.xml`, `ic_check.xml` and `ic_add.xml` are
 [Material icons](https://fonts.google.com/icons) by Google, Apache 2.0.
 
 The app icons in `app/src/main/res/drawable/app_*.xml` are converted from these libraries.

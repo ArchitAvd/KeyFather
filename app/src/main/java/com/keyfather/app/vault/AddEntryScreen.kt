@@ -13,11 +13,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,6 +33,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.keyfather.app.R
+import com.keyfather.app.ui.ActionIcon
+import com.keyfather.app.ui.AppTextField
+import com.keyfather.app.ui.ScreenHeader
+import com.keyfather.app.ui.Spacing
+import com.keyfather.app.ui.SupportingText
 
 /** The form for typing in a login by hand. */
 @Composable
@@ -54,129 +55,120 @@ fun AddEntryScreen(
     var passwordVisible by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     Box(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier =
-                Modifier
-                    // Screen readers skip the form while the popup covers it.
-                    .then(if (pickerOpen) Modifier.clearAndSetSemantics {} else Modifier)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text("Add password", style = MaterialTheme.typography.headlineMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = draft.kind == EntryKind.APP,
-                    onClick = { onDraftChange(draft.copy(kind = EntryKind.APP)) },
-                    label = { Text("App") },
-                )
-                FilterChip(
-                    selected = draft.kind == EntryKind.WEBSITE,
-                    onClick = { onDraftChange(draft.copy(kind = EntryKind.WEBSITE)) },
-                    label = { Text("Website") },
-                )
-            }
-            if (draft.kind == EntryKind.WEBSITE) {
-                OutlinedTextField(
-                    value = draft.address,
-                    onValueChange = { onDraftChange(draft.copy(address = it)) },
-                    label = { Text("Website address") },
-                    singleLine = true,
-                    keyboardOptions =
-                        KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        // Screen readers skip the form while the popup covers it.
+        Column(modifier = if (pickerOpen) Modifier.clearAndSetSemantics {} else Modifier) {
+            ScreenHeader(title = "Add password", onBack = onCancel)
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(Spacing.large),
+                verticalArrangement = Arrangement.spacedBy(Spacing.large),
             ) {
-                val target = draft.target
-                if (draft.kind == EntryKind.APP) {
-                    IconButton(
-                        onClick = {
-                            // So that typing does not go into a field hidden behind the popup.
-                            focusManager.clearFocus()
-                            onPickApp()
-                        },
-                        modifier =
-                            Modifier
-                                .size(56.dp)
-                                .semantics { contentDescription = "Choose app: ${target?.name ?: "none"}" },
-                    ) {
-                        if (target != null) EntryIcon(target) else LetterIcon("+")
-                    }
-                } else {
-                    if (target != null) EntryIcon(target) else LetterIcon("?")
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    FilterChip(
+                        selected = draft.kind == EntryKind.APP,
+                        onClick = { onDraftChange(draft.copy(kind = EntryKind.APP)) },
+                        label = { Text("App") },
+                    )
+                    FilterChip(
+                        selected = draft.kind == EntryKind.WEBSITE,
+                        onClick = { onDraftChange(draft.copy(kind = EntryKind.WEBSITE)) },
+                        label = { Text("Website") },
+                    )
                 }
-                OutlinedTextField(
-                    value = draft.username,
-                    onValueChange = { onDraftChange(draft.copy(username = it)) },
-                    label = { Text("Account ID") },
-                    singleLine = true,
-                    keyboardOptions =
-                        KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            if (draft.kind == EntryKind.APP) {
-                Text(
-                    draft.app?.label ?: "Tap the icon to choose the app.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedTextField(
-                    value = draft.password,
-                    onValueChange = { onDraftChange(draft.copy(password = it)) },
-                    label = { Text("Password") },
-                    singleLine = true,
-                    keyboardOptions =
-                        KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-                    visualTransformation =
-                        if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        Row {
-                            if (draft.password.isNotEmpty()) {
-                                IconButton(
-                                    onClick = {
-                                        onDraftChange(draft.copy(password = ""))
-                                        // So the next password typed starts hidden.
-                                        passwordVisible = false
-                                    },
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_close),
+                if (draft.kind == EntryKind.WEBSITE) {
+                    AppTextField(
+                        value = draft.address,
+                        onValueChange = { onDraftChange(draft.copy(address = it)) },
+                        label = "Website address",
+                        keyboardOptions =
+                            KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val target = draft.target
+                    if (draft.kind == EntryKind.APP) {
+                        IconButton(
+                            onClick = {
+                                // So that typing does not go into a field hidden behind the popup.
+                                focusManager.clearFocus()
+                                onPickApp()
+                            },
+                            modifier =
+                                Modifier
+                                    .size(56.dp)
+                                    .semantics { contentDescription = "Choose app: ${target?.name ?: "none"}" },
+                        ) {
+                            if (target != null) EntryIcon(target) else AddIcon()
+                        }
+                    } else {
+                        if (target != null) EntryIcon(target) else LetterIcon("?")
+                    }
+                    AppTextField(
+                        value = draft.username,
+                        onValueChange = { onDraftChange(draft.copy(username = it)) },
+                        label = "Account ID",
+                        keyboardOptions =
+                            KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (draft.kind == EntryKind.APP) {
+                    SupportingText(draft.app?.label ?: "Tap the icon to choose the app.")
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppTextField(
+                        value = draft.password,
+                        onValueChange = { onDraftChange(draft.copy(password = it)) },
+                        label = "Password",
+                        keyboardOptions =
+                            KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+                        visualTransformation =
+                            if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            Row {
+                                if (draft.password.isNotEmpty()) {
+                                    ActionIcon(
+                                        icon = R.drawable.ic_close,
                                         contentDescription = "Clear password",
+                                        onClick = {
+                                            onDraftChange(draft.copy(password = ""))
+                                            // So the next password typed starts hidden.
+                                            passwordVisible = false
+                                        },
                                     )
                                 }
+                                RevealButton(passwordVisible, onToggle = { passwordVisible = !passwordVisible })
                             }
-                            RevealButton(passwordVisible, onToggle = { passwordVisible = !passwordVisible })
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedButton(
-                    onClick = {
-                        onDraftChange(draft.copy(password = generatePassword()))
-                        // Shown, so the user can see what they are about to save.
-                        passwordVisible = true
-                    },
-                ) {
-                    Text("Generate")
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            onDraftChange(draft.copy(password = generatePassword()))
+                            // Shown, so the user can see what they are about to save.
+                            passwordVisible = true
+                        },
+                    ) {
+                        Text("Generate")
+                    }
                 }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onSave, enabled = draft.canSave) {
-                    Text("Save")
-                }
-                TextButton(onClick = onCancel) {
-                    Text("Cancel")
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    Button(onClick = onSave, enabled = draft.canSave) {
+                        Text("Save")
+                    }
+                    TextButton(onClick = onCancel) {
+                        Text("Cancel")
+                    }
                 }
             }
         }

@@ -1,0 +1,117 @@
+package com.keyfather.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import com.keyfather.app.R
+import com.keyfather.app.lock.LockScreen
+import com.keyfather.app.settings.SettingsScreen
+import com.keyfather.app.settings.ThemeScreen
+import com.keyfather.app.theme.KeyfatherTheme
+import com.keyfather.app.theme.ThemeSettings
+import com.keyfather.app.vault.AddEntryScreen
+import com.keyfather.app.vault.Draft
+import com.keyfather.app.vault.EntryIcon
+import com.keyfather.app.vault.EntryTarget
+
+// Open this file in Android Studio and choose Split or Design to see everything without running the app.
+// It is in the debug source set, so it is never part of a release build.
+
+@Composable
+private fun PreviewTheme(content: @Composable () -> Unit) {
+    KeyfatherTheme(ThemeSettings()) {
+        Surface(content = content)
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun PartsPreview() =
+    PreviewTheme {
+        Column {
+            ScreenHeader(title = "Header", onBack = {}, actions = {
+                OutlinedActionIcon(icon = R.drawable.ic_settings, contentDescription = "Settings", onClick = {})
+            })
+            Column(
+                modifier = Modifier.padding(Spacing.large),
+                verticalArrangement = Arrangement.spacedBy(Spacing.large),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    Button(onClick = {}) { Text("Main") }
+                    OutlinedButton(onClick = {}) { Text("Secondary") }
+                    TextButton(onClick = {}) { Text("Cancel") }
+                }
+                AppCard(onClick = {}) {
+                    EntryIcon(EntryTarget.Website("example.com"))
+                    SupportingText("Supporting text")
+                }
+                AppTextField(value = "", onValueChange = {}, label = "Field")
+                Column(modifier = Modifier.selectableGroup()) {
+                    SectionTitle("Section title")
+                    RadioRow(label = "Selected", selected = true, onClick = {})
+                    RadioRow(label = "Not selected", selected = false, onClick = {})
+                }
+            }
+        }
+    }
+
+@PreviewLightDark
+@Composable
+private fun PopupPreview() =
+    PreviewTheme {
+        PopupOverlay(title = "Popup", onDismiss = {}) { SupportingText("Content") }
+    }
+
+@PreviewLightDark
+@Composable
+private fun EmptyStatePreview() =
+    PreviewTheme {
+        EmptyState(title = "Nothing saved yet", hint = "Tap + to add your first password.")
+    }
+
+@PreviewLightDark
+@Composable
+private fun LockPreview() =
+    PreviewTheme {
+        LockScreen(hasScreenLock = true, onUnlock = {}, onSetUpScreenLock = {})
+    }
+
+@PreviewLightDark
+@Composable
+private fun AddEntryPreview() =
+    PreviewTheme {
+        AddEntryScreen(
+            draft = Draft(),
+            pickerOpen = false,
+            onDraftChange = {},
+            onPickApp = {},
+            onChooseApp = {},
+            onDismissPicker = {},
+            onSave = {},
+            onCancel = {},
+        )
+    }
+
+@PreviewLightDark
+@Composable
+private fun SettingsPreview() =
+    PreviewTheme {
+        SettingsScreen(theme = ThemeSettings(), onOpenTheme = {}, onBack = {})
+    }
+
+@PreviewLightDark
+@Composable
+private fun ThemePreview() =
+    PreviewTheme {
+        ThemeScreen(settings = ThemeSettings(), onChange = {}, onBack = {})
+    }

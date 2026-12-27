@@ -16,7 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.keyfather.app.ui.PopupOverlay
+import com.keyfather.app.ui.Spacing
+import com.keyfather.app.ui.SupportingText
 
 private const val HIDDEN_PASSWORD = "••••••••"
 
@@ -41,17 +43,13 @@ private fun AccountRow(account: Credential) {
     // Not saved, so a password is hidden again once the popup closes.
     var revealed by remember { mutableStateOf(false) }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(account.username.ifEmpty { NO_ACCOUNT_ID }, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                if (revealed) account.password else HIDDEN_PASSWORD,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            SupportingText(if (revealed) account.password else HIDDEN_PASSWORD)
         }
         RevealButton(revealed, onToggle = { revealed = !revealed })
     }

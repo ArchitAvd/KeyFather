@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -23,8 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.keyfather.app.R
 import com.keyfather.app.theme.ThemeColor
@@ -32,6 +29,10 @@ import com.keyfather.app.theme.ThemeMode
 import com.keyfather.app.theme.ThemeSettings
 import com.keyfather.app.theme.isDark
 import com.keyfather.app.theme.scheme
+import com.keyfather.app.ui.RadioRow
+import com.keyfather.app.ui.SectionTitle
+import com.keyfather.app.ui.Spacing
+import com.keyfather.app.ui.SupportingText
 
 private const val SWATCHES_PER_ROW = 3
 
@@ -48,14 +49,14 @@ fun ThemeScreen(
         SectionTitle("Mode")
         Column(modifier = Modifier.selectableGroup()) {
             ThemeMode.entries.forEach { mode ->
-                ModeRow(
-                    mode = mode,
+                RadioRow(
+                    label = mode.label,
                     selected = mode == settings.mode,
                     onClick = { onChange(settings.copy(mode = mode)) },
                 )
             }
         }
-        SectionTitle("Colour", modifier = Modifier.padding(top = 24.dp))
+        SectionTitle("Colour", modifier = Modifier.padding(top = Spacing.extraLarge))
         Column(modifier = Modifier.selectableGroup()) {
             ThemeColor.entries.chunked(SWATCHES_PER_ROW).forEach { row ->
                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -71,48 +72,10 @@ fun ThemeScreen(
                 }
             }
         }
-        Text(
+        SupportingText(
             "Dynamic uses the colours of your phone's wallpaper.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = Spacing.small),
         )
-    }
-}
-
-@Composable
-private fun SectionTitle(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(bottom = 8.dp).semantics { heading() },
-    )
-}
-
-@Composable
-private fun ModeRow(
-    mode: ThemeMode,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
-                .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The whole row is the button, so the circle itself takes no taps.
-        RadioButton(selected = selected, onClick = null)
-        Text(mode.label, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -131,13 +94,13 @@ private fun ColorSwatch(
             modifier
                 .clip(MaterialTheme.shapes.medium)
                 .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-                .padding(vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(vertical = Spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(Spacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Surface(modifier = Modifier.size(64.dp), shape = CircleShape, color = scheme.primaryContainer) {
             Surface(
-                modifier = Modifier.padding(8.dp),
+                modifier = Modifier.padding(Spacing.small),
                 shape = CircleShape,
                 color = scheme.primary,
                 contentColor = scheme.onPrimary,

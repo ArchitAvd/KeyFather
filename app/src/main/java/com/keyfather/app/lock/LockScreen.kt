@@ -1,17 +1,12 @@
 package com.keyfather.app.lock
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import com.keyfather.app.ui.BrandLayout
+import com.keyfather.app.ui.SupportingText
 
 /** Shown while locked. The phone's own prompt does the checking, on top of this screen. */
 @Composable
@@ -21,24 +16,13 @@ fun LockScreen(
     onSetUpScreenLock: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .padding(horizontal = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text("Keyfather", style = MaterialTheme.typography.headlineMedium)
+    BrandLayout(modifier = modifier) {
         if (hasScreenLock) {
             Button(onClick = onUnlock) {
                 Text("Unlock")
             }
         } else {
-            Text(
-                "Set a screen lock on your phone to use Keyfather.",
-                textAlign = TextAlign.Center,
-            )
+            SupportingText("Set a screen lock on your phone to use Keyfather.", textAlign = TextAlign.Center)
             Button(onClick = onSetUpScreenLock) {
                 Text("Open security settings")
             }

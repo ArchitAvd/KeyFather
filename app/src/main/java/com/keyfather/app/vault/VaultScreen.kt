@@ -7,14 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -28,12 +25,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.keyfather.app.R
 import com.keyfather.app.settings.SettingsScreen
 import com.keyfather.app.settings.ThemeScreen
 import com.keyfather.app.theme.ThemeSettings
+import com.keyfather.app.ui.AppCard
+import com.keyfather.app.ui.EmptyState
+import com.keyfather.app.ui.OutlinedActionIcon
+import com.keyfather.app.ui.ScreenHeader
+import com.keyfather.app.ui.Spacing
+import com.keyfather.app.ui.SupportingText
 
 const val NO_ACCOUNT_ID = "No account ID"
 
@@ -109,38 +110,36 @@ private fun EntryList(
     val behindPopup = if (openGroup != null) Modifier.clearAndSetSemantics {} else Modifier
     BackHandler(enabled = openGroup != null) { openKey = null }
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = behindPopup.fillMaxSize().padding(horizontal = 16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Your vault", style = MaterialTheme.typography.headlineMedium)
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+        Column(modifier = behindPopup.fillMaxSize()) {
+            ScreenHeader(
+                title = "Your vault",
+                actions = {
                     OutlinedButton(onClick = onLock) {
                         Text("Lock")
                     }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(painter = painterResource(R.drawable.ic_settings), contentDescription = "Settings")
-                    }
-                }
-            }
-            Text(
+                    OutlinedActionIcon(
+                        icon = R.drawable.ic_settings,
+                        contentDescription = "Settings",
+                        onClick = onOpenSettings,
+                    )
+                },
+            )
+            SupportingText(
                 "Not saved yet: use made-up passwords.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.small),
             )
             if (entries.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Nothing saved yet.")
-                }
+                EmptyState(title = "Nothing saved yet", hint = "Tap + to add your first password.")
             } else {
-                // The bottom padding lets the last row scroll clear of the add button.
-                LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
+                LazyColumn(
+                    contentPadding =
+                        PaddingValues(
+                            start = Spacing.large,
+                            end = Spacing.large,
+                            bottom = Spacing.belowFloatingButton,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+                ) {
                     items(groups, key = { it.key }) { group ->
                         EntryGroupCard(group, onClick = { openKey = group.key })
                     }
@@ -152,10 +151,9 @@ private fun EntryList(
             modifier =
                 behindPopup
                     .align(Alignment.BottomEnd)
-                    .padding(16.dp)
-                    .semantics { contentDescription = "Add password" },
+                    .padding(Spacing.large),
         ) {
-            Text("+", style = MaterialTheme.typography.headlineMedium)
+            Icon(painter = painterResource(R.drawable.ic_add), contentDescription = "Add password")
         }
         openGroup?.let { group ->
             AccountsDialog(group, onDismiss = { openKey = null })
@@ -169,23 +167,21 @@ private fun EntryGroupCard(
     group: EntryGroup,
     onClick: () -> Unit,
 ) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                EntryIcon(group.target)
-                Text(group.target.name, style = MaterialTheme.typography.titleMedium)
-            }
-            group.accounts.forEach { account ->
-                Text(
-                    account.username.ifEmpty { NO_ACCOUNT_ID },
-                    style = MaterialTheme.typography.bodyLarge,
-                    // Indented to line up with the name above, past the icon.
-                    modifier = Modifier.padding(start = 64.dp, top = 8.dp),
-                )
-            }
+    AppCard(onClick = onClick) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.large),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            EntryIcon(group.target)
+            Text(group.target.name, style = MaterialTheme.typography.titleMedium)
+        }
+        group.accounts.forEach { account ->
+            Text(
+                account.username.ifEmpty { NO_ACCOUNT_ID },
+                style = MaterialTheme.typography.bodyLarge,
+                // Indented to line up with the name above, past the icon.
+                modifier = Modifier.padding(start = EntryIconSize + Spacing.large, top = Spacing.small),
+            )
         }
     }
 }

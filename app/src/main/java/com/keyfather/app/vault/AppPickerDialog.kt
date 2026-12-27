@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,9 +18,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.keyfather.app.ui.AppTextField
+import com.keyfather.app.ui.PopupOverlay
+import com.keyfather.app.ui.Spacing
 
 /** A popup for choosing the app. */
 @Composable
@@ -36,12 +40,11 @@ fun AppPickerDialog(
 
     PopupOverlay(title = "Choose app", onDismiss = onDismiss, modifier = modifier) {
         if (namingOther) {
-            OutlinedTextField(
+            AppTextField(
                 value = otherName,
                 onValueChange = { otherName = it },
-                label = { Text("App name") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                label = "App name",
+                modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.small),
             )
             Button(
                 onClick = { onChoose(EntryTarget.App(otherName.trim())) },
@@ -50,12 +53,11 @@ fun AppPickerDialog(
                 Text("Use this name")
             }
         } else {
-            OutlinedTextField(
+            AppTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Search all apps") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                label = "Search all apps",
+                modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.small),
             )
             LazyVerticalGrid(columns = GridCells.Adaptive(68.dp), modifier = Modifier.weight(1f, fill = false)) {
                 items(AppCatalog.search(query), key = { it.id }) { app ->
@@ -72,7 +74,7 @@ fun AppPickerDialog(
                             namingOther = true
                         },
                     ) {
-                        LetterIcon("+")
+                        AddIcon()
                     }
                 }
             }
@@ -92,9 +94,13 @@ private fun AppTile(
     icon: @Composable () -> Unit,
 ) {
     Column(
-        modifier = Modifier.clickable(onClick = onClick).padding(vertical = 8.dp, horizontal = 4.dp),
+        modifier =
+            Modifier
+                .clip(MaterialTheme.shapes.medium)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = Spacing.small, horizontal = Spacing.extraSmall),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
     ) {
         icon()
         Text(

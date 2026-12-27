@@ -12,6 +12,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.keyfather.app.R
+
+/** The width and height of every entry icon. */
+val EntryIconSize = 48.dp
 
 /** The app's logo from [AppCatalog]. Anything else gets the first letter of its name. */
 @Composable
@@ -38,7 +42,6 @@ fun CatalogIcon(
             painter = painterResource(app.icon),
             // Decorative: the name is always written next to it.
             contentDescription = null,
-            modifier = Modifier.size(24.dp),
         )
     }
 }
@@ -54,6 +57,15 @@ fun LetterIcon(
     }
 }
 
+/** A plus sign, for choosing something that is not there yet. */
+@Composable
+fun AddIcon(modifier: Modifier = Modifier) {
+    IconCircle(modifier) {
+        // Decorative: whatever it is in says what it adds.
+        Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null)
+    }
+}
+
 /** The two tones every icon uses: a neutral circle, with the theme's text colour on it. */
 @Composable
 private fun IconCircle(
@@ -61,7 +73,7 @@ private fun IconCircle(
     content: @Composable () -> Unit,
 ) {
     Surface(
-        modifier = modifier.size(48.dp),
+        modifier = modifier.size(EntryIconSize),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onSurface,
