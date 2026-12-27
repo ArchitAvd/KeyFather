@@ -13,7 +13,10 @@ import androidx.compose.ui.unit.dp
 
 /** Empty for now. Saved logins will be listed here once the database exists. */
 @Composable
-fun VaultScreen(onLock: () -> Unit, modifier: Modifier = Modifier) {
+fun VaultScreen(
+    onLock: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),

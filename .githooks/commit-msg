@@ -1,0 +1,30 @@
+#!/bin/sh
+# Enforces Conventional Commits on the commit subject line.
+# Enable once per clone:  git config core.hooksPath .githooks
+
+msg_file="$1"
+subject=$(grep -v '^#' "$msg_file" | sed -n '1{s/\r$//;p;}')
+
+# Let git's own generated messages through.
+case "$subject" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *|amend!\ *) exit 0 ;;
+esac
+
+pattern='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9._/-]+\))?!?: .+'
+
+if printf '%s\n' "$subject" | grep -Eq "$pattern"; then
+  exit 0
+fi
+
+cat >&2 <<MSG
+ERROR: commit message does not follow Conventional Commits.
+
+  Got:      $subject
+  Expected: <type>(<optional scope>): <description>
+
+  Types: build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test
+  Example: feat(vault): add empty state screen
+
+  Bypass once (not recommended): git commit --no-verify
+MSG
+exit 1

@@ -27,16 +27,20 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun LockScreen(onUnlock: (String) -> Unit, modifier: Modifier = Modifier) {
+fun LockScreen(
+    onUnlock: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // remember, not rememberSaveable: a password must never be written to saved state.
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .imePadding()
-            .padding(horizontal = 32.dp),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .imePadding()
+                .padding(horizontal = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -47,16 +51,18 @@ fun LockScreen(onUnlock: (String) -> Unit, modifier: Modifier = Modifier) {
             onValueChange = { password = it },
             label = { Text("Master password") },
             singleLine = true,
-            visualTransformation = if (showPassword) {
-                VisualTransformation.None
-            } else {
-                PasswordVisualTransformation()
-            },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                autoCorrectEnabled = false,
-                imeAction = ImeAction.Done,
-            ),
+            visualTransformation =
+                if (showPassword) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Done,
+                ),
             keyboardActions = KeyboardActions(onDone = { onUnlock(password) }),
             trailingIcon = {
                 TextButton(onClick = { showPassword = !showPassword }) {

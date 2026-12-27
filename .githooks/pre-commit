@@ -1,0 +1,36 @@
+#!/bin/sh
+# Runs ktlint and the Kotlin typecheck when staged Kotlin files are committed.
+# Enable once per clone:  git config core.hooksPath .githooks
+# Skip once (not recommended): git commit --no-verify
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+if ! printf '%s\n' "$staged" | grep -Eq '\.kts?$'; then
+  exit 0
+fi
+
+if [ ! -x ./gradlew ]; then
+  echo "pre-commit: ./gradlew not found, skipping ktlint and typecheck" >&2
+  exit 0
+fi
+
+# Gradle needs a JDK. Use JAVA_HOME if set, otherwise whatever java is on PATH.
+if [ -z "$JAVA_HOME" ] && ! command -v java >/dev/null 2>&1; then
+  echo "pre-commit: no JDK found (set JAVA_HOME), skipping ktlint and typecheck" >&2
+  exit 0
+fi
+
+# ktlintCheck lints the whole project (the Gradle plugin can't target single files),
+# and compileDebugKotlin typechecks the app module. Both are incremental.
+echo "pre-commit: running ktlintCheck and compileDebugKotlin..."
+if ! ./gradlew --console=plain --quiet ktlintCheck compileDebugKotlin; then
+  cat >&2 <<MSG
+
+ERROR: lint or typecheck failed; commit aborted.
+  Auto-fix style issues with:  ./gradlew ktlintFormat
+  Then stage the changes and commit again.
+MSG
+  exit 1
+fi
+exit 0
