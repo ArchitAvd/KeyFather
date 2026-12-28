@@ -15,7 +15,7 @@ class LockViewModelTest {
         val viewModel = LockViewModel()
         viewModel.unlock()
         assertFalse(viewModel.isLocked)
-        viewModel.lock()
+        viewModel.lockOnLeave()
         assertTrue(viewModel.isLocked)
     }
 
@@ -37,11 +37,24 @@ class LockViewModelTest {
     }
 
     @Test
-    fun lockButtonDoesNotPrompt() {
+    fun cancellingThePromptClosesTheApp() {
         val viewModel = LockViewModel()
         viewModel.consumeUnlockPrompt()
-        viewModel.unlock()
-        viewModel.lock()
+        assertFalse(viewModel.shouldClose)
+        viewModel.promptClosed(byUser = true)
+        assertTrue(viewModel.shouldClose)
+        assertTrue(viewModel.isLocked)
+        assertFalse(viewModel.consumeUnlockPrompt())
+    }
+
+    @Test
+    fun aPromptThePhoneTookAwayOpensAgainOnce() {
+        val viewModel = LockViewModel()
+        viewModel.consumeUnlockPrompt()
+        viewModel.promptClosed(byUser = false)
+        assertFalse(viewModel.shouldClose)
+        assertTrue(viewModel.isLocked)
+        assertTrue(viewModel.consumeUnlockPrompt())
         assertFalse(viewModel.consumeUnlockPrompt())
     }
 
@@ -108,10 +121,11 @@ class LockViewModelTest {
         viewModel.comeBack(now = 2_000, delayMillis = 300_000)
         viewModel.screenWentOff()
         assertTrue(viewModel.isLocked)
+        assertTrue(viewModel.consumeUnlockPrompt())
     }
 
     @Test
-    fun theScreenGoingOffWhileLockedDoesNotReopenADismissedPrompt() {
+    fun theScreenGoingOffWhileLockedDoesNotOpenASecondPrompt() {
         val viewModel = LockViewModel()
         viewModel.consumeUnlockPrompt()
         viewModel.screenWentOff()

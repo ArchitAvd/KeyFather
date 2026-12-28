@@ -11,9 +11,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.keyfather.app.R
+import com.keyfather.app.autofill.AutofillSettingsScreen
+import com.keyfather.app.autofill.ChooseLoginScreen
+import com.keyfather.app.autofill.FillTarget
+import com.keyfather.app.backup.BackupViewModel
+import com.keyfather.app.backup.ExportScreen
+import com.keyfather.app.backup.ImportScreen
 import com.keyfather.app.lock.LockScreen
 import com.keyfather.app.settings.AboutScreen
 import com.keyfather.app.settings.AppSettings
@@ -25,6 +32,7 @@ import com.keyfather.app.settings.ThemeScreen
 import com.keyfather.app.theme.KeyfatherTheme
 import com.keyfather.app.theme.ThemeSettings
 import com.keyfather.app.vault.AddEntryScreen
+import com.keyfather.app.vault.Credential
 import com.keyfather.app.vault.Draft
 import com.keyfather.app.vault.EntryIcon
 import com.keyfather.app.vault.EntryTarget
@@ -96,7 +104,6 @@ private fun LockPreview() =
         LockScreen(
             hasScreenLock = true,
             problem = null,
-            onUnlock = {},
             onSetUpScreenLock = {},
             onStartOver = {},
         )
@@ -127,9 +134,13 @@ private fun SettingsPreview() =
         SettingsScreen(
             settings = AppSettings(),
             theme = ThemeSettings(),
+            autofillOn = false,
             onOpenLockDelay = {},
             onOpenClipboard = {},
             onOpenGenerator = {},
+            onOpenAutofill = {},
+            onOpenExport = {},
+            onOpenImport = {},
             onOpenTheme = {},
             onOpenAbout = {},
             onBack = {},
@@ -169,4 +180,41 @@ private fun AboutPreview() =
 private fun ThemePreview() =
     PreviewTheme {
         ThemeScreen(settings = ThemeSettings(), onChange = {}, onBack = {})
+    }
+
+private val previewLogin = Credential(0, EntryTarget.App("GitHub", "github"), "alex", "secret")
+
+@PreviewLightDark
+@Composable
+private fun AutofillSettingsPreview() =
+    PreviewTheme {
+        AutofillSettingsScreen(isOn = false, onTurnOn = {}, onBack = {})
+    }
+
+@PreviewLightDark
+@Composable
+private fun ChooseLoginPreview() =
+    PreviewTheme {
+        ChooseLoginScreen(
+            logins = listOf(previewLogin),
+            problem = null,
+            target = FillTarget.Website("github.com"),
+            name = "github.com",
+            onChoose = { _, _ -> },
+            onCancel = {},
+        )
+    }
+
+@PreviewLightDark
+@Composable
+private fun ExportPreview() =
+    PreviewTheme {
+        ExportScreen(viewModel = remember { BackupViewModel() }, logins = listOf(previewLogin), onBack = {})
+    }
+
+@PreviewLightDark
+@Composable
+private fun ImportPreview() =
+    PreviewTheme {
+        ImportScreen(viewModel = remember { BackupViewModel() }, onChooseFile = {}, onImport = {}, onBack = {})
     }

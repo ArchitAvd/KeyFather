@@ -14,7 +14,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +29,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import com.keyfather.app.R
+import com.keyfather.app.autofill.AutofillSettingsScreen
+import com.keyfather.app.backup.BackupViewModel
+import com.keyfather.app.backup.ExportScreen
+import com.keyfather.app.backup.ImportScreen
 import com.keyfather.app.settings.AboutScreen
 import com.keyfather.app.settings.AppSettings
 import com.keyfather.app.settings.ClipboardScreen
@@ -51,15 +54,24 @@ const val NO_ACCOUNT_ID = "No account ID"
 @Composable
 fun VaultScreen(
     viewModel: VaultViewModel,
+    backup: BackupViewModel,
+    onChooseImportFile: () -> Unit,
+    autofillOn: Boolean,
+    onTurnOnAutofill: () -> Unit,
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
     theme: ThemeSettings,
     onThemeChange: (ThemeSettings) -> Unit,
-    onLock: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    BackHandler(enabled = viewModel.page != VaultPage.LIST, onBack = viewModel::back)
+    val leaveBackup = {
+        backup.reset()
+        viewModel.back()
+    }
+    BackHandler(enabled = viewModel.page != VaultPage.LIST) {
+        if (viewModel.page == VaultPage.EXPORT || viewModel.page == VaultPage.IMPORT) leaveBackup() else viewModel.back()
+    }
     when (viewModel.page) {
         VaultPage.LIST -> {
             EntryList(
@@ -68,7 +80,6 @@ fun VaultScreen(
                 onSortOrderChange = { onSettingsChange(settings.copy(sortOrder = it)) },
                 onCopyPassword = { copyPassword(context, it, settings.clipboardDelay.millis) },
                 onAdd = viewModel::startAdd,
-                onLock = onLock,
                 onOpenSettings = viewModel::openSettings,
                 modifier = modifier,
             )
@@ -95,9 +106,13 @@ fun VaultScreen(
             SettingsScreen(
                 settings = settings,
                 theme = theme,
+                autofillOn = autofillOn,
                 onOpenLockDelay = viewModel::openLockDelay,
                 onOpenClipboard = viewModel::openClipboard,
                 onOpenGenerator = viewModel::openGenerator,
+                onOpenAutofill = viewModel::openAutofill,
+                onOpenExport = viewModel::openExport,
+                onOpenImport = viewModel::openImport,
                 onOpenTheme = viewModel::openTheme,
                 onOpenAbout = viewModel::openAbout,
                 onBack = viewModel::back,
@@ -128,6 +143,34 @@ fun VaultScreen(
                 rules = settings.passwordRules,
                 onChange = { onSettingsChange(settings.copy(passwordRules = it)) },
                 onBack = viewModel::back,
+                modifier = modifier,
+            )
+        }
+
+        VaultPage.AUTOFILL -> {
+            AutofillSettingsScreen(
+                isOn = autofillOn,
+                onTurnOn = onTurnOnAutofill,
+                onBack = viewModel::back,
+                modifier = modifier,
+            )
+        }
+
+        VaultPage.EXPORT -> {
+            ExportScreen(
+                viewModel = backup,
+                logins = viewModel.entries,
+                onBack = leaveBackup,
+                modifier = modifier,
+            )
+        }
+
+        VaultPage.IMPORT -> {
+            ImportScreen(
+                viewModel = backup,
+                onChooseFile = onChooseImportFile,
+                onImport = { backup.startImport(viewModel::addImported) },
+                onBack = leaveBackup,
                 modifier = modifier,
             )
         }
@@ -164,7 +207,6 @@ private fun EntryList(
     onSortOrderChange: (SortOrder) -> Unit,
     onCopyPassword: (String) -> Boolean,
     onAdd: () -> Unit,
-    onLock: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -180,9 +222,6 @@ private fun EntryList(
             ScreenHeader(
                 title = "Your vault",
                 actions = {
-                    OutlinedButton(onClick = onLock) {
-                        Text("Lock")
-                    }
                     OutlinedActionIcon(
                         icon = R.drawable.ic_settings,
                         contentDescription = "Settings",
@@ -191,7 +230,7 @@ private fun EntryList(
                 },
             )
             SupportingText(
-                "Saved on this phone only. There is no backup yet.",
+                "Saved on this phone only. Export a backup in Settings.",
                 modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.small),
             )
             if (entries.isEmpty()) {

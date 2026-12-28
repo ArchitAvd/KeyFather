@@ -23,9 +23,13 @@ import com.keyfather.app.ui.SupportingText
 fun SettingsScreen(
     settings: AppSettings,
     theme: ThemeSettings,
+    autofillOn: Boolean,
     onOpenLockDelay: () -> Unit,
     onOpenClipboard: () -> Unit,
     onOpenGenerator: () -> Unit,
+    onOpenAutofill: () -> Unit,
+    onOpenExport: () -> Unit,
+    onOpenImport: () -> Unit,
     onOpenTheme: () -> Unit,
     onOpenAbout: () -> Unit,
     onBack: () -> Unit,
@@ -39,7 +43,15 @@ fun SettingsScreen(
             SettingCard("Clear copied passwords", settings.clipboardDelay.label, onOpenClipboard)
         }
         SectionTitle("Passwords", modifier = nextSection)
-        SettingCard("Password generator", "${settings.passwordRules.length} characters", onOpenGenerator)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            SettingCard("Password generator", "${settings.passwordRules.length} characters", onOpenGenerator)
+            SettingCard("Fill in other apps", if (autofillOn) "On" else "Off", onOpenAutofill)
+        }
+        SectionTitle("Backup", modifier = nextSection)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            SettingCard("Export logins", "To an encrypted file", onOpenExport)
+            SettingCard("Import logins", "From a file exported from Keyfather", onOpenImport)
+        }
         SectionTitle("Appearance", modifier = nextSection)
         SettingCard("App theme", "${theme.mode.label}, ${theme.color.label}", onOpenTheme)
         SectionTitle("About", modifier = nextSection)

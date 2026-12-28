@@ -19,9 +19,13 @@ class VaultStore(
     private class OpenVault(
         val header: VaultHeader,
         val key: ByteArray,
+        /** The file as last read or written here. Null for a vault that is not written yet. */
+        var file: ByteArray?,
     )
 
     private var openVault: OpenVault? = null
+
+    fun exists(): Boolean = file.read() != null
 
     fun prepareUnlock(): UnlockRequest {
         val bytes = file.read()
@@ -44,7 +48,7 @@ class VaultStore(
         // Never replace a vault that appeared since the request was made.
         if (file.read() != null) throw IOException("A vault already exists")
         val key = newVaultKey()
-        openVault = OpenVault(VaultHeader.wrapKey(key, cipher), key)
+        openVault = OpenVault(VaultHeader.wrapKey(key, cipher), key, file = null)
         try {
             save(emptyList())
         } catch (e: Exception) {
@@ -67,16 +71,19 @@ class VaultStore(
             } finally {
                 json.fill(0)
             }
-        openVault = OpenVault(header, key)
+        openVault = OpenVault(header, key, bytes)
         return logins
     }
 
-    /** Replaces everything saved with [logins]. */
+    /** Replaces everything saved with [logins]. Fails if the file was changed by anything else in the meantime. */
     fun save(logins: List<Credential>) {
         val vault = checkNotNull(openVault) { "The vault is locked" }
+        if (!file.read().contentEquals(vault.file)) throw IOException("The vault was changed elsewhere")
         val json = encodeLogins(logins)
         try {
-            file.write(sealVault(vault.header, vault.key, json))
+            val sealed = sealVault(vault.header, vault.key, json)
+            file.write(sealed)
+            vault.file = sealed
         } finally {
             json.fill(0)
         }

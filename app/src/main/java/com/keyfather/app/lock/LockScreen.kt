@@ -15,12 +15,14 @@ import com.keyfather.app.ui.BrandLayout
 import com.keyfather.app.ui.SupportingText
 import com.keyfather.app.vault.VaultProblem
 
-/** Shown while locked. The phone's own prompt does the checking, on top of this screen. */
+/**
+ * Shown while locked. The phone's own prompt opens by itself on top of this screen and does the checking.
+ * Cancelling it closes the app, so there is no button for trying again.
+ */
 @Composable
 fun LockScreen(
     hasScreenLock: Boolean,
     problem: VaultProblem?,
-    onUnlock: () -> Unit,
     onSetUpScreenLock: () -> Unit,
     onStartOver: () -> Unit,
     modifier: Modifier = Modifier,
@@ -28,9 +30,6 @@ fun LockScreen(
     BrandLayout(modifier = modifier) {
         if (hasScreenLock) {
             problem?.let { Text(it.message, textAlign = TextAlign.Center) }
-            Button(onClick = onUnlock) {
-                Text("Unlock")
-            }
             if (problem == VaultProblem.KEY_LOST || problem == VaultProblem.DAMAGED) {
                 StartOver(onStartOver)
             }
@@ -71,9 +70,9 @@ private val VaultProblem.message: String
         when (this) {
             VaultProblem.KEY_LOST ->
                 "Your saved logins can no longer be opened. This happens when the phone's screen lock is removed. " +
-                    "They cannot be recovered."
+                    "Start over, and then import them if you have an exported file."
 
             VaultProblem.DAMAGED -> "The file with your saved logins is damaged or from a newer version of Keyfather."
 
-            VaultProblem.FAILED -> "Something went wrong. Please try again."
+            VaultProblem.FAILED -> "Something went wrong. Close Keyfather and open it again."
         }

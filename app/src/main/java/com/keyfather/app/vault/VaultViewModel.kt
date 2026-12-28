@@ -13,7 +13,20 @@ import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.ProviderException
 
-enum class VaultPage { LIST, ADD, PICK_APP, SETTINGS, LOCK_DELAY, CLIPBOARD, GENERATOR, THEME, ABOUT }
+enum class VaultPage {
+    LIST,
+    ADD,
+    PICK_APP,
+    SETTINGS,
+    LOCK_DELAY,
+    CLIPBOARD,
+    GENERATOR,
+    AUTOFILL,
+    EXPORT,
+    IMPORT,
+    THEME,
+    ABOUT,
+}
 
 enum class EntryKind { APP, WEBSITE }
 
@@ -102,13 +115,8 @@ class VaultViewModel(
         problem = null
         try {
             return action()
-        } catch (_: PhoneKeyLostException) {
-            problem = VaultProblem.KEY_LOST
-        } catch (_: VaultDamagedException) {
-            problem = VaultProblem.DAMAGED
         } catch (e: Exception) {
-            if (!e.isStorageFailure()) throw e
-            problem = VaultProblem.FAILED
+            problem = e.toVaultProblem()
         }
         return null
     }
@@ -149,6 +157,18 @@ class VaultViewModel(
         page = VaultPage.GENERATOR
     }
 
+    fun openAutofill() {
+        page = VaultPage.AUTOFILL
+    }
+
+    fun openExport() {
+        page = VaultPage.EXPORT
+    }
+
+    fun openImport() {
+        page = VaultPage.IMPORT
+    }
+
     fun openTheme() {
         page = VaultPage.THEME
     }
@@ -172,6 +192,9 @@ class VaultViewModel(
             VaultPage.LOCK_DELAY,
             VaultPage.CLIPBOARD,
             VaultPage.GENERATOR,
+            VaultPage.AUTOFILL,
+            VaultPage.EXPORT,
+            VaultPage.IMPORT,
             VaultPage.THEME,
             VaultPage.ABOUT,
             -> {
@@ -203,7 +226,31 @@ class VaultViewModel(
         draft = Draft()
         page = VaultPage.LIST
     }
+
+    /** Adds the logins that are not here yet. Returns how many that were, or null if they could not be saved. */
+    fun addImported(logins: List<Credential>): Int? {
+        val added = newLogins(saved, logins, firstId = nextId)
+        if (added.isEmpty()) return 0
+        try {
+            store.save(saved + added)
+        } catch (e: Exception) {
+            if (!e.isStorageFailure()) throw e
+            return null
+        }
+        nextId += added.size
+        saved.addAll(added)
+        return added.size
+    }
 }
+
+/** What an error while opening the vault means for the user. */
+internal fun Exception.toVaultProblem(): VaultProblem =
+    when {
+        this is PhoneKeyLostException -> VaultProblem.KEY_LOST
+        this is VaultDamagedException -> VaultProblem.DAMAGED
+        isStorageFailure() -> VaultProblem.FAILED
+        else -> throw this
+    }
 
 /** Disk and Keystore errors. Anything else is a bug and should not be hidden. */
 private fun Exception.isStorageFailure() = this is IOException || this is GeneralSecurityException || this is ProviderException

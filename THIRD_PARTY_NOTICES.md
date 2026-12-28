@@ -10,3 +10,7 @@ Each file names its source. The logos are trademarks of their owners.
 - [Simple Icons](https://simpleicons.org) 16.42.0, CC0 1.0.
 - [Font Awesome Free](https://fontawesome.com) 7.3.1 brand icons, by Fonticons, Inc.,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed from SVG to Android vector drawables.
+
+`app/src/main/res/raw/browsers.txt` is made from the release certificates in
+[Google's list of privileged apps](https://www.gstatic.com/gpm-passkeys-privileged-apps/apps.json), fetched on
+December 28, 2026. Apps on it that are not browsers were left out.

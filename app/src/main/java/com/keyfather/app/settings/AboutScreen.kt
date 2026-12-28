@@ -22,10 +22,11 @@ fun AboutScreen(
             "They are encrypted and saved only on this phone. The key is released only after you unlock with your " +
                 "fingerprint, face or screen lock. Keyfather has no internet access.",
         )
-        SectionTitle("No backup yet", modifier = nextSection)
+        SectionTitle("Backup", modifier = nextSection)
         SupportingText(
-            "If you lose this phone, uninstall Keyfather or remove the phone's screen lock, your logins are gone " +
-                "and cannot be recovered.",
+            "If you lose this phone, uninstall Keyfather or remove the phone's screen lock, the logins on it are " +
+                "gone. Only a file you exported before can bring them back, together with its passphrase. Export " +
+                "again after adding logins, because the file does not update itself.",
         )
     }
 }

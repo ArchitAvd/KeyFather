@@ -215,4 +215,36 @@ class VaultViewModelTest {
             assertEquals(VaultPage.SETTINGS, viewModel.page)
         }
     }
+
+    @Test
+    fun importedLoginsAreAddedWithoutCopies() {
+        val viewModel = openViewModel()
+        viewModel.add("one")
+        val known = viewModel.entries.single()
+        val new = Credential(0, app, "sam", "two")
+        // The same id as an existing login, and one login twice.
+        assertEquals(1, viewModel.addImported(listOf(known.copy(id = 7), new, new.copy(id = 8))))
+        assertEquals(listOf(known, new.copy(id = 1)), viewModel.entries)
+        viewModel.add("three")
+        assertEquals(listOf(0L, 1L, 2L), viewModel.entries.map { it.id })
+        assertEquals(viewModel.entries.toList(), openViewModel().entries.toList())
+    }
+
+    @Test
+    fun aFailedImportAddsNothing() {
+        val viewModel = openViewModel()
+        file.failWrites = true
+        assertNull(viewModel.addImported(listOf(Credential(0, app, "sam", "two"))))
+        assertTrue(viewModel.entries.isEmpty())
+    }
+
+    @Test
+    fun backFromTheBackupAndAutofillPagesGoesToSettings() {
+        val viewModel = openViewModel()
+        listOf(viewModel::openExport, viewModel::openImport, viewModel::openAutofill).forEach { open ->
+            open()
+            viewModel.back()
+            assertEquals(VaultPage.SETTINGS, viewModel.page)
+        }
+    }
 }

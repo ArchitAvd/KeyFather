@@ -2,21 +2,24 @@
 
 ## Purpose
 
-Keyfather is a password manager for Android. It is an early-stage app. Logins are stored in one AES-GCM encrypted file, whose key the Android Keystore releases only after the user authenticates. There is no backup or export yet: losing the phone or removing its screen lock loses the logins. Do not handle real credentials until export exists.
+Keyfather is a password manager for Android. It is an early-stage app. Logins are stored in one AES-GCM encrypted file, whose key the Android Keystore releases only after the user authenticates. Losing the phone or removing its screen lock loses the logins, unless they were exported: export writes a file encrypted with a passphrase, and import reads it. Do not handle real credentials until export, import and autofill have been tried on a phone.
 
 ## Structure
 
 ```
 app/src/main/java/com/keyfather/app/   App code
-  lock/                                Lock screen and its state
+  autofill/                            Filling logins into other apps: service, chooser and matching
+  backup/                              Export and import screens and their state
+  lock/                                Lock screen, its state and the unlock prompt
   settings/                            Settings page, the pages it opens and the stored settings
   theme/                               Colour schemes and the stored theme choice
   ui/                                  Design system: spacing and shared parts
   vault/                               Saved logins, add form and app picker
-    storage/                           Encryption, Keystore key and the vault file
+    storage/                           Encryption, Keystore key, the vault file and exported files
 app/src/debug/                         Design system previews for Android Studio
 app/src/test/                          JVM unit tests
 app/src/main/res/                      Android resources
+  raw/browsers.txt                     Browsers trusted to report a page's address
 app/build.gradle.kts                   App build config
 gradle/libs.versions.toml              Dependency versions
 .githooks/                             Commit message and pre-commit checks

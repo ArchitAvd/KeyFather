@@ -2,6 +2,7 @@ package com.keyfather.app.vault.storage
 
 import com.keyfather.app.vault.Credential
 import com.keyfather.app.vault.EntryTarget
+import com.keyfather.app.vault.LoginLink
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -113,5 +114,52 @@ class VaultStoreTest {
         store.unlock()
         store.close()
         assertThrows(IllegalStateException::class.java) { store.save(logins) }
+    }
+
+    @Test
+    fun linksSurviveARestart() {
+        val linked =
+            logins[0].copy(
+                links =
+                    listOf(
+                        LoginLink.App("com.app", "aa"),
+                        LoginLink.App("com.app", "aa", "example.com"),
+                        LoginLink.Website("example.com"),
+                    ),
+            )
+        val store = newStore()
+        store.unlock()
+        store.save(listOf(linked))
+        assertEquals(listOf(linked), newStore().unlock())
+    }
+
+    @Test
+    fun vaultsFromBeforeLinksStillOpen() {
+        val old = """{"logins":[{"id":0,"kind":"website","target":"a.com","username":"u","password":"p"}]}"""
+        val login = Credential(0, EntryTarget.Website("a.com"), "u", "p")
+        assertEquals(listOf(login), decodeLogins(old.encodeToByteArray()))
+        // Without links, an earlier version can still read the file too.
+        assertEquals(old, encodeLogins(listOf(login)).decodeToString())
+    }
+
+    @Test
+    fun outdatedLoginsDoNotReplaceNewerOnes() {
+        val first = newStore()
+        first.unlock()
+        saveLogins()
+        assertThrows(IOException::class.java) { first.save(emptyList()) }
+        assertEquals(logins, newStore().unlock())
+    }
+
+    @Test
+    fun savingWorksAgainAfterAFailure() {
+        val store = newStore()
+        store.unlock()
+        file.failWrites = true
+        assertThrows(IOException::class.java) { store.save(logins) }
+        file.failWrites = false
+        store.save(logins)
+        store.save(logins)
+        assertEquals(logins, newStore().unlock())
     }
 }

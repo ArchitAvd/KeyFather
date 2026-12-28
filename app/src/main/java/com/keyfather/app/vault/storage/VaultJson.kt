@@ -2,6 +2,7 @@ package com.keyfather.app.vault.storage
 
 import com.keyfather.app.vault.Credential
 import com.keyfather.app.vault.EntryTarget
+import com.keyfather.app.vault.LoginLink
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -22,6 +23,16 @@ private data class StoredLogin(
     val appId: String? = null,
     val username: String,
     val password: String,
+    /** Not in files from before autofill. */
+    val links: List<StoredLink> = emptyList(),
+)
+
+/** An app if it has a [packageName], otherwise a website. */
+@Serializable
+private data class StoredLink(
+    val host: String? = null,
+    val packageName: String? = null,
+    val certificate: String? = null,
 )
 
 @Serializable
@@ -43,10 +54,25 @@ fun decodeLogins(json: ByteArray): List<Credential> =
         throw VaultDamagedException("Unreadable logins")
     }
 
-private fun Credential.toStored() =
-    when (val target = target) {
-        is EntryTarget.App -> StoredLogin(id, StoredKind.APP, target.label, target.appId, username, password)
-        is EntryTarget.Website -> StoredLogin(id, StoredKind.WEBSITE, target.address, null, username, password)
+private fun Credential.toStored(): StoredLogin {
+    val links = links.map { it.toStored() }
+    return when (val target = target) {
+        is EntryTarget.App -> StoredLogin(id, StoredKind.APP, target.label, target.appId, username, password, links)
+        is EntryTarget.Website -> StoredLogin(id, StoredKind.WEBSITE, target.address, null, username, password, links)
+    }
+}
+
+private fun LoginLink.toStored() =
+    when (this) {
+        is LoginLink.App -> StoredLink(claimedHost, packageName, certificate)
+        is LoginLink.Website -> StoredLink(host)
+    }
+
+private fun StoredLink.toLink(): LoginLink =
+    if (packageName != null) {
+        LoginLink.App(packageName, requireNotNull(certificate), host)
+    } else {
+        LoginLink.Website(requireNotNull(host))
     }
 
 private fun StoredLogin.toCredential() =
@@ -59,4 +85,5 @@ private fun StoredLogin.toCredential() =
             },
         username = username,
         password = password,
+        links = links.map { it.toLink() },
     )

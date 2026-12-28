@@ -25,13 +25,40 @@ sealed interface EntryTarget {
     }
 }
 
+/** Another place where a login was used, so that autofill can suggest it there again. */
+sealed interface LoginLink {
+    data class Website(
+        val host: String,
+    ) : LoginLink
+
+    data class App(
+        val packageName: String,
+        /** SHA-256 of who signed the app, so that a fake one with the same name is not mistaken for it. */
+        val certificate: String,
+        /** The website the app said it was showing, if any. */
+        val claimedHost: String? = null,
+    ) : LoginLink
+}
+
 /** A saved login. In memory only while the vault is open; on disk it is always encrypted. */
 data class Credential(
     val id: Long,
     val target: EntryTarget,
     val username: String,
     val password: String,
+    val links: List<LoginLink> = emptyList(),
 )
+
+/** The logins in [imported] that are not in [existing] yet, with ids counting up from [firstId]. */
+fun newLogins(
+    existing: List<Credential>,
+    imported: List<Credential>,
+    firstId: Long,
+): List<Credential> {
+    fun identity(login: Credential) = Triple(login.target, login.username, login.password)
+    val known = existing.map(::identity).toMutableSet()
+    return imported.filter { known.add(identity(it)) }.mapIndexed { index, login -> login.copy(id = firstId + index) }
+}
 
 /** All the accounts saved for one app or website. */
 data class EntryGroup(
