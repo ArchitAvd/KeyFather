@@ -65,14 +65,19 @@ There is no release to download yet, so you build it yourself. You need:
 - a phone or emulator with Android 16 (API 36) or newer, and a screen lock set up
 - [Android Studio](https://developer.android.com/studio) with the Android SDK Platform 37.2
 
-The design system is a repo of its own. Put it next to this one, in a folder named `design-system`, and open its `android` folder
-in Android Studio once so that it finds the Android SDK. Keyfather does not build without it.
-
-Open the project in Android Studio and run it, or use a terminal. `JAVA_HOME` has to point to a JDK; the one that comes
-with Android Studio works.
+Keyfather is built together with its [design system](https://github.com/ArchitAvd/design-system), which is a repo of its own.
+Clone both into the same folder:
 
 ```sh
+git clone https://github.com/ArchitAvd/design-system.git
 git clone https://github.com/ArchitAvd/KeyFather.git
+```
+
+Open `design-system/android` in Android Studio once, so that it finds the Android SDK. Then open `KeyFather` in
+Android Studio and run it, or use a terminal. `JAVA_HOME` has to point to a JDK; the one that comes with Android Studio
+works.
+
+```sh
 cd KeyFather
 ./gradlew installDebug
 ```
@@ -93,7 +98,8 @@ Keyfather is written in Kotlin with Jetpack Compose and Material 3.
 | `git config core.hooksPath .githooks` | Turns on the commit checks, once per clone |
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org). [AGENTS.md](AGENTS.md) describes the
-structure of the code. The rules for its look are in the design-system repo.
+structure of the code. The rules for its look are in the
+[design system](https://github.com/ArchitAvd/design-system).
 
 ## Credits
 
