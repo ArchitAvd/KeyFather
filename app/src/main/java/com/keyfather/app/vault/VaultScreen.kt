@@ -2,32 +2,23 @@ package com.keyfather.app.vault
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import com.keyfather.app.R
 import com.keyfather.app.autofill.AutofillSettingsScreen
 import com.keyfather.app.backup.BackupViewModel
@@ -37,27 +28,30 @@ import com.keyfather.app.settings.AboutScreen
 import com.keyfather.app.settings.AppSettings
 import com.keyfather.app.settings.ClipboardScreen
 import com.keyfather.app.settings.GeneratorScreen
-import com.keyfather.app.settings.LockDelayScreen
 import com.keyfather.app.settings.SettingsScreen
 import com.keyfather.app.settings.ThemeScreen
 import com.keyfather.app.theme.ThemeSettings
-import com.keyfather.app.ui.AppCard
+import com.keyfather.app.ui.ActionIcon
+import com.keyfather.app.ui.AppPage
 import com.keyfather.app.ui.EmptyState
-import com.keyfather.app.ui.OutlinedActionIcon
+import com.keyfather.app.ui.GroupRow
+import com.keyfather.app.ui.PageStyle
+import com.keyfather.app.ui.RowPosition
 import com.keyfather.app.ui.ScreenHeader
 import com.keyfather.app.ui.Spacing
 import com.keyfather.app.ui.SupportingText
+import com.keyfather.app.ui.groupArrangement
 
 const val NO_ACCOUNT_ID = "No account ID"
 
-/** Everything behind the lock: the list of logins, the add form, the app picker and the settings. */
+/** Everything behind the lock: the list of logins, their details, the form, the app picker and the settings. */
 @Composable
 fun VaultScreen(
     viewModel: VaultViewModel,
     backup: BackupViewModel,
     onChooseImportFile: () -> Unit,
     autofillOn: Boolean,
-    onTurnOnAutofill: () -> Unit,
+    onAutofillChange: (Boolean) -> Unit,
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
     theme: ThemeSettings,
@@ -65,6 +59,8 @@ fun VaultScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    // Kept here so that the list is still in the same place after looking at a login. A new order starts at the top.
+    val listState = key(settings.sortOrder) { rememberLazyListState() }
     val leaveBackup = {
         backup.reset()
         viewModel.back()
@@ -77,18 +73,36 @@ fun VaultScreen(
             EntryList(
                 entries = viewModel.entries,
                 sortOrder = settings.sortOrder,
+                listState = listState,
                 onSortOrderChange = { onSettingsChange(settings.copy(sortOrder = it)) },
-                onCopyPassword = { copyPassword(context, it, settings.clipboardDelay.millis) },
+                onOpen = { viewModel.openDetails(it.accounts.first()) },
                 onAdd = viewModel::startAdd,
                 onOpenSettings = viewModel::openSettings,
                 modifier = modifier,
             )
         }
 
+        VaultPage.DETAILS -> {
+            viewModel.openGroup?.let { group ->
+                LoginDetailsScreen(
+                    group = group,
+                    deleteFailed = viewModel.deleteFailed,
+                    onCopyUsername = { copyUsername(context, it) },
+                    onCopyPassword = { copyPassword(context, it, settings.clipboardDelay.millis) },
+                    onShare = { shareLogin(context, it) },
+                    onEdit = viewModel::startEdit,
+                    onDelete = viewModel::delete,
+                    onBack = viewModel::back,
+                    modifier = modifier,
+                )
+            }
+        }
+
         // One branch for both, so the form keeps its state while the popup is open.
         VaultPage.ADD, VaultPage.PICK_APP -> {
             AddEntryScreen(
                 draft = viewModel.draft,
+                isNew = viewModel.editingId == null,
                 passwordRules = settings.passwordRules,
                 saveFailed = viewModel.saveFailed,
                 pickerOpen = viewModel.page == VaultPage.PICK_APP,
@@ -107,7 +121,6 @@ fun VaultScreen(
                 settings = settings,
                 theme = theme,
                 autofillOn = autofillOn,
-                onOpenLockDelay = viewModel::openLockDelay,
                 onOpenClipboard = viewModel::openClipboard,
                 onOpenGenerator = viewModel::openGenerator,
                 onOpenAutofill = viewModel::openAutofill,
@@ -115,15 +128,6 @@ fun VaultScreen(
                 onOpenImport = viewModel::openImport,
                 onOpenTheme = viewModel::openTheme,
                 onOpenAbout = viewModel::openAbout,
-                onBack = viewModel::back,
-                modifier = modifier,
-            )
-        }
-
-        VaultPage.LOCK_DELAY -> {
-            LockDelayScreen(
-                settings = settings,
-                onChange = onSettingsChange,
                 onBack = viewModel::back,
                 modifier = modifier,
             )
@@ -150,7 +154,7 @@ fun VaultScreen(
         VaultPage.AUTOFILL -> {
             AutofillSettingsScreen(
                 isOn = autofillOn,
-                onTurnOn = onTurnOnAutofill,
+                onChange = onAutofillChange,
                 onBack = viewModel::back,
                 modifier = modifier,
             )
@@ -204,70 +208,58 @@ fun VaultScreen(
 private fun EntryList(
     entries: List<Credential>,
     sortOrder: SortOrder,
+    listState: LazyListState,
     onSortOrderChange: (SortOrder) -> Unit,
-    onCopyPassword: (String) -> Boolean,
+    onOpen: (EntryGroup) -> Unit,
     onAdd: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Forgotten when the app locks, because this list leaves the screen then.
-    var openKey by rememberSaveable { mutableStateOf<String?>(null) }
     val groups = sortGroups(groupByTarget(entries), sortOrder)
-    val openGroup = groups.find { it.key == openKey }
-    // Screen readers skip the list while the popup covers it.
-    val behindPopup = if (openGroup != null) Modifier.clearAndSetSemantics {} else Modifier
-    BackHandler(enabled = openGroup != null) { openKey = null }
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = behindPopup.fillMaxSize()) {
+    // The row for adding comes first.
+    val rowCount = groups.size + 1
+    AppPage(PageStyle.LIST, modifier = modifier) {
+        Column(modifier = Modifier.fillMaxSize()) {
             ScreenHeader(
                 title = "Your vault",
                 actions = {
-                    OutlinedActionIcon(
-                        icon = R.drawable.ic_settings,
-                        contentDescription = "Settings",
-                        onClick = onOpenSettings,
-                    )
+                    ActionIcon(icon = R.drawable.ic_settings, contentDescription = "Settings", onClick = onOpenSettings)
                 },
             )
             SupportingText(
                 "Saved on this phone only. Export a backup in Settings.",
                 modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.small),
             )
-            if (entries.isEmpty()) {
-                EmptyState(title = "Nothing saved yet", hint = "Tap + to add your first password.")
-            } else {
-                if (groups.size > 1) {
-                    SortChips(sortOrder, onSortOrderChange)
-                }
-                // A new order starts again from the top of the list.
-                key(sortOrder) {
-                    LazyColumn(
-                        contentPadding =
-                            PaddingValues(
-                                start = Spacing.large,
-                                end = Spacing.large,
-                                bottom = Spacing.belowFloatingButton,
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-                    ) {
-                        items(groups, key = { it.key }) { group ->
-                            EntryGroupCard(group, onClick = { openKey = group.key })
-                        }
+            if (groups.size > 1) {
+                SortChips(sortOrder, onSortOrderChange)
+            }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f, fill = entries.isNotEmpty()),
+                contentPadding = PaddingValues(horizontal = Spacing.large, vertical = Spacing.small),
+                verticalArrangement = groupArrangement(),
+            ) {
+                item(key = "add") {
+                    GroupRow(RowPosition.of(0, rowCount), onClick = onAdd) {
+                        AddIcon()
+                        Text(
+                            "Add password",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                     }
                 }
+                itemsIndexed(groups, key = { _, group -> group.key }) { index, group ->
+                    EntryGroupRow(group, RowPosition.of(index + 1, rowCount), onClick = { onOpen(group) })
+                }
             }
-        }
-        FloatingActionButton(
-            onClick = onAdd,
-            modifier =
-                behindPopup
-                    .align(Alignment.BottomEnd)
-                    .padding(Spacing.large),
-        ) {
-            Icon(painter = painterResource(R.drawable.ic_add), contentDescription = "Add password")
-        }
-        openGroup?.let { group ->
-            AccountsDialog(group, onCopyPassword = onCopyPassword, onDismiss = { openKey = null })
+            if (entries.isEmpty()) {
+                EmptyState(
+                    title = "Nothing saved yet",
+                    hint = "Tap Add password to save your first login.",
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -288,27 +280,18 @@ private fun SortChips(
     }
 }
 
-/** The app or website, with each of its accounts underneath. Tapping it opens the popup. */
+/** The app or website, and how many accounts it has if there is more than one. */
 @Composable
-private fun EntryGroupCard(
+private fun EntryGroupRow(
     group: EntryGroup,
+    position: RowPosition,
     onClick: () -> Unit,
 ) {
-    AppCard(onClick = onClick) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.large),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            EntryIcon(group.target)
-            Text(group.target.name, style = MaterialTheme.typography.titleMedium)
-        }
-        group.accounts.forEach { account ->
-            Text(
-                account.username.ifEmpty { NO_ACCOUNT_ID },
-                style = MaterialTheme.typography.bodyLarge,
-                // Indented to line up with the name above, past the icon.
-                modifier = Modifier.padding(start = EntryIconSize + Spacing.large, top = Spacing.small),
-            )
+    GroupRow(position, onClick = onClick) {
+        EntryIcon(group.target)
+        Text(group.target.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (group.accounts.size > 1) {
+            SupportingText("${group.accounts.size} accounts")
         }
     }
 }

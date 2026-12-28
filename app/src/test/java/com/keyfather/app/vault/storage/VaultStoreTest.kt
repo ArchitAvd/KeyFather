@@ -162,4 +162,22 @@ class VaultStoreTest {
         store.save(logins)
         assertEquals(logins, newStore().unlock())
     }
+
+    @Test
+    fun notesSurviveARestart() {
+        val noted = logins.map { it.copy(note = "two\nlines") }
+        val store = newStore()
+        store.unlock()
+        store.save(noted)
+        assertEquals(noted, newStore().unlock())
+    }
+
+    @Test
+    fun wifiNetworksFromATestVersionAreSkipped() {
+        val login = """{"id":0,"kind":"website","target":"a.com","username":"u","password":"p"}"""
+        val wifi =
+            """{"id":1,"kind":"wifi","target":"Home","username":"","password":"x","wifi":{"security":"wpa","hidden":true}}"""
+        val logins = decodeLogins("""{"logins":[$login,$wifi]}""".encodeToByteArray())
+        assertEquals(listOf(Credential(0, EntryTarget.Website("a.com"), "u", "p")), logins)
+    }
 }

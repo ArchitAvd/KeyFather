@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +17,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.keyfather.app.settings.SettingsPage
 import com.keyfather.app.ui.AppTextField
+import com.keyfather.app.ui.MainButton
+import com.keyfather.app.ui.RowGroup
+import com.keyfather.app.ui.RowPosition
+import com.keyfather.app.ui.SecondaryButton
 import com.keyfather.app.ui.Spacing
 import com.keyfather.app.ui.SupportingText
 import com.keyfather.app.vault.Credential
@@ -41,8 +43,10 @@ fun ExportScreen(
             if (logins.isEmpty()) {
                 Text("There are no logins to export yet.")
             } else {
-                PassphraseField(viewModel.passphrase, viewModel::updatePassphrase, "Passphrase")
-                PassphraseField(viewModel.repeated, viewModel::updateRepeated, "Repeat passphrase")
+                RowGroup {
+                    PassphraseField(viewModel.passphrase, viewModel::updatePassphrase, "Passphrase", RowPosition.FIRST)
+                    PassphraseField(viewModel.repeated, viewModel::updateRepeated, "Repeat passphrase", RowPosition.LAST)
+                }
                 SupportingText(
                     if (viewModel.repeated.isNotEmpty() && viewModel.passphrase != viewModel.repeated) {
                         "The two passphrases are different."
@@ -50,7 +54,7 @@ fun ExportScreen(
                         "At least $MIN_PASSPHRASE_LENGTH characters. Several random words work well."
                     },
                 )
-                Button(onClick = { viewModel.startExport(logins.toList()) }, enabled = viewModel.canExport) {
+                MainButton(onClick = { viewModel.startExport(logins.toList()) }, enabled = viewModel.canExport) {
                     Text(if (viewModel.isBusy) "Please wait…" else "Export")
                 }
             }
@@ -73,12 +77,12 @@ fun ImportScreen(
                 "Adds the logins from a file exported from Keyfather. Logins you already have stay as they are, and " +
                     "exact copies are skipped.",
             )
-            OutlinedButton(onClick = onChooseFile, enabled = !viewModel.isBusy) {
+            SecondaryButton(onClick = onChooseFile, enabled = !viewModel.isBusy) {
                 Text(if (viewModel.hasFile) "Choose another file" else "Choose file")
             }
             if (viewModel.hasFile) {
                 PassphraseField(viewModel.passphrase, viewModel::updatePassphrase, "Passphrase of the file")
-                Button(onClick = onImport, enabled = viewModel.canImport) {
+                MainButton(onClick = onImport, enabled = viewModel.canImport) {
                     Text(if (viewModel.isBusy) "Please wait…" else "Import")
                 }
             }
@@ -92,12 +96,14 @@ private fun PassphraseField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
+    position: RowPosition = RowPosition.ONLY,
 ) {
     var visible by remember { mutableStateOf(false) }
     AppTextField(
         value = value,
         onValueChange = onValueChange,
         label = label,
+        position = position,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = { RevealButton(visible, onToggle = { visible = !visible }) },

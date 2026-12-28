@@ -40,6 +40,8 @@ fun KeyfatherTheme(
 ) {
     MaterialTheme(
         colorScheme = settings.color.scheme(LocalContext.current, settings.mode.isDark()),
+        shapes = AppShapes,
+        typography = AppTypography,
         content = content,
     )
 }

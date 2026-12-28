@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,17 +24,19 @@ import com.keyfather.app.settings.AboutScreen
 import com.keyfather.app.settings.AppSettings
 import com.keyfather.app.settings.ClipboardScreen
 import com.keyfather.app.settings.GeneratorScreen
-import com.keyfather.app.settings.LockDelayScreen
 import com.keyfather.app.settings.SettingsScreen
 import com.keyfather.app.settings.ThemeScreen
 import com.keyfather.app.theme.KeyfatherTheme
 import com.keyfather.app.theme.ThemeSettings
 import com.keyfather.app.vault.AddEntryScreen
+import com.keyfather.app.vault.AddIcon
 import com.keyfather.app.vault.Credential
 import com.keyfather.app.vault.Draft
 import com.keyfather.app.vault.EntryIcon
 import com.keyfather.app.vault.EntryTarget
+import com.keyfather.app.vault.LoginDetailsScreen
 import com.keyfather.app.vault.PasswordRules
+import com.keyfather.app.vault.groupByTarget
 
 // Open this file in Android Studio and choose Split or Design to see everything without running the app.
 // It is in the debug source set, so it is never part of a release build.
@@ -54,34 +54,68 @@ private fun PartsPreview() =
     PreviewTheme {
         Column {
             ScreenHeader(title = "Header", onBack = {}, actions = {
-                OutlinedActionIcon(icon = R.drawable.ic_settings, contentDescription = "Settings", onClick = {})
+                ActionIcon(icon = R.drawable.ic_settings, contentDescription = "Settings", onClick = {})
             })
             Column(
                 modifier = Modifier.padding(Spacing.large),
                 verticalArrangement = Arrangement.spacedBy(Spacing.large),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                    Button(onClick = {}) { Text("Main") }
-                    OutlinedButton(onClick = {}) { Text("Secondary") }
+                    MainButton(onClick = {}) { Text("Main") }
+                    SecondaryButton(onClick = {}) { Text("Secondary") }
                     TextButton(onClick = {}) { Text("Cancel") }
                 }
-                AppCard(onClick = {}) {
+                MainButton(onClick = {}, destructive = true) { Text("Delete") }
+                GroupRow(RowPosition.ONLY, onClick = {}) {
+                    EntryIcon(EntryTarget.App("GitHub", "github"))
                     EntryIcon(EntryTarget.Website("example.com"))
+                    AddIcon()
                     SupportingText("Supporting text")
                 }
                 AppTextField(value = "", onValueChange = {}, label = "Field")
-                Column(modifier = Modifier.selectableGroup()) {
-                    SectionTitle("Section title")
-                    RadioRow(label = "Selected", selected = true, onClick = {})
-                    RadioRow(label = "Not selected", selected = false, onClick = {})
+                SectionTitle("Section title")
+                RowGroup(modifier = Modifier.selectableGroup()) {
+                    RadioRow(label = "Selected", selected = true, onClick = {}, position = RowPosition.FIRST)
+                    RadioRow(label = "Not selected", selected = false, onClick = {}, position = RowPosition.LAST)
                 }
-                Column {
-                    SwitchRow(label = "On", checked = true, onCheckedChange = {})
-                    SwitchRow(label = "Off", checked = false, onCheckedChange = {})
+                RowGroup {
+                    SwitchRow(label = "On", checked = true, onCheckedChange = {}, position = RowPosition.FIRST)
+                    SwitchRow(label = "Off", checked = false, onCheckedChange = {}, position = RowPosition.LAST)
                 }
             }
         }
     }
+
+@PreviewLightDark
+@Composable
+private fun ListPagePreview() =
+    PreviewTheme {
+        AppPage(PageStyle.LIST) { GroupPreview() }
+    }
+
+@PreviewLightDark
+@Composable
+private fun DetailPagePreview() =
+    PreviewTheme {
+        AppPage(PageStyle.DETAIL) { GroupPreview() }
+    }
+
+@Composable
+private fun GroupPreview() {
+    val names = listOf("First", "Middle", "Last")
+    Column(
+        modifier = Modifier.padding(Spacing.large),
+        verticalArrangement = Arrangement.spacedBy(Spacing.large),
+    ) {
+        RowGroup {
+            names.forEachIndexed { index, name ->
+                GroupRow(RowPosition.of(index, names.size), onClick = {}) { Text(name) }
+            }
+        }
+        GroupRow(RowPosition.ONLY) { Text("Only") }
+        AppTextField(value = "", onValueChange = {}, label = "Field")
+    }
+}
 
 @PreviewLightDark
 @Composable
@@ -92,9 +126,34 @@ private fun PopupPreview() =
 
 @PreviewLightDark
 @Composable
+private fun ConfirmPopupPreview() =
+    PreviewTheme {
+        ConfirmPopup(title = "Delete?", confirmLabel = "Delete", destructive = true, onConfirm = {}, onDismiss = {}) {
+            Text("Content")
+        }
+    }
+
+@PreviewLightDark
+@Composable
+private fun LoginDetailsPreview() =
+    PreviewTheme {
+        LoginDetailsScreen(
+            group = groupByTarget(listOf(previewLogin, previewLogin.copy(id = 1, username = "sam", note = "Work"))).single(),
+            deleteFailed = false,
+            onCopyUsername = {},
+            onCopyPassword = { true },
+            onShare = {},
+            onEdit = {},
+            onDelete = {},
+            onBack = {},
+        )
+    }
+
+@PreviewLightDark
+@Composable
 private fun EmptyStatePreview() =
     PreviewTheme {
-        EmptyState(title = "Nothing saved yet", hint = "Tap + to add your first password.")
+        EmptyState(title = "Nothing saved yet", hint = "Tap Add password to save your first login.")
     }
 
 @PreviewLightDark
@@ -115,6 +174,7 @@ private fun AddEntryPreview() =
     PreviewTheme {
         AddEntryScreen(
             draft = Draft(),
+            isNew = true,
             passwordRules = PasswordRules(),
             saveFailed = false,
             pickerOpen = false,
@@ -135,7 +195,6 @@ private fun SettingsPreview() =
             settings = AppSettings(),
             theme = ThemeSettings(),
             autofillOn = false,
-            onOpenLockDelay = {},
             onOpenClipboard = {},
             onOpenGenerator = {},
             onOpenAutofill = {},
@@ -145,13 +204,6 @@ private fun SettingsPreview() =
             onOpenAbout = {},
             onBack = {},
         )
-    }
-
-@PreviewLightDark
-@Composable
-private fun LockDelayPreview() =
-    PreviewTheme {
-        LockDelayScreen(settings = AppSettings(), onChange = {}, onBack = {})
     }
 
 @PreviewLightDark
@@ -188,7 +240,7 @@ private val previewLogin = Credential(0, EntryTarget.App("GitHub", "github"), "a
 @Composable
 private fun AutofillSettingsPreview() =
     PreviewTheme {
-        AutofillSettingsScreen(isOn = false, onTurnOn = {}, onBack = {})
+        AutofillSettingsScreen(isOn = false, onChange = {}, onBack = {})
     }
 
 @PreviewLightDark

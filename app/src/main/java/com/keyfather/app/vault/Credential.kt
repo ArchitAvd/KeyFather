@@ -47,9 +47,13 @@ data class Credential(
     val username: String,
     val password: String,
     val links: List<LoginLink> = emptyList(),
+    val note: String = "",
 )
 
-/** The logins in [imported] that are not in [existing] yet, with ids counting up from [firstId]. */
+/**
+ * The logins in [imported] that are not in [existing] yet, with ids counting up from [firstId]. Notes are not
+ * compared, so that a login does not appear twice only because its note changed.
+ */
 fun newLogins(
     existing: List<Credential>,
     imported: List<Credential>,

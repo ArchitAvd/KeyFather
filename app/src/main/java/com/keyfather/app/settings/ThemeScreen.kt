@@ -29,7 +29,10 @@ import com.keyfather.app.theme.ThemeMode
 import com.keyfather.app.theme.ThemeSettings
 import com.keyfather.app.theme.isDark
 import com.keyfather.app.theme.scheme
+import com.keyfather.app.ui.GroupRow
 import com.keyfather.app.ui.RadioRow
+import com.keyfather.app.ui.RowGroup
+import com.keyfather.app.ui.RowPosition
 import com.keyfather.app.ui.SectionTitle
 import com.keyfather.app.ui.Spacing
 import com.keyfather.app.ui.SupportingText
@@ -47,34 +50,37 @@ fun ThemeScreen(
     val dark = settings.mode.isDark()
     SettingsPage(title = "App theme", onBack = onBack, modifier = modifier) {
         SectionTitle("Mode")
-        Column(modifier = Modifier.selectableGroup()) {
-            ThemeMode.entries.forEach { mode ->
+        RowGroup(modifier = Modifier.selectableGroup()) {
+            ThemeMode.entries.forEachIndexed { index, mode ->
                 RadioRow(
                     label = mode.label,
                     selected = mode == settings.mode,
                     onClick = { onChange(settings.copy(mode = mode)) },
+                    position = RowPosition.of(index, ThemeMode.entries.size),
                 )
             }
         }
         SectionTitle("Colour", modifier = Modifier.padding(top = Spacing.extraLarge))
-        Column(modifier = Modifier.selectableGroup()) {
-            ThemeColor.entries.chunked(SWATCHES_PER_ROW).forEach { row ->
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    row.forEach { color ->
-                        ColorSwatch(
-                            color = color,
-                            dark = dark,
-                            selected = color == settings.color,
-                            onClick = { onChange(settings.copy(color = color)) },
-                            modifier = Modifier.weight(1f),
-                        )
+        GroupRow(RowPosition.ONLY) {
+            Column(modifier = Modifier.selectableGroup()) {
+                ThemeColor.entries.chunked(SWATCHES_PER_ROW).forEach { row ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { color ->
+                            ColorSwatch(
+                                color = color,
+                                dark = dark,
+                                selected = color == settings.color,
+                                onClick = { onChange(settings.copy(color = color)) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }
         }
         SupportingText(
             "Dynamic uses the colours of your phone's wallpaper.",
-            modifier = Modifier.padding(top = Spacing.small),
+            modifier = Modifier.padding(top = Spacing.large),
         )
     }
 }

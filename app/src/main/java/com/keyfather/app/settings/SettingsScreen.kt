@@ -1,6 +1,5 @@
 package com.keyfather.app.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +11,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.keyfather.app.theme.ThemeSettings
-import com.keyfather.app.ui.AppCard
+import com.keyfather.app.ui.AppPage
+import com.keyfather.app.ui.GroupRow
+import com.keyfather.app.ui.PageStyle
+import com.keyfather.app.ui.RowGroup
+import com.keyfather.app.ui.RowPosition
 import com.keyfather.app.ui.ScreenHeader
 import com.keyfather.app.ui.SectionTitle
 import com.keyfather.app.ui.Spacing
@@ -24,7 +27,6 @@ fun SettingsScreen(
     settings: AppSettings,
     theme: ThemeSettings,
     autofillOn: Boolean,
-    onOpenLockDelay: () -> Unit,
     onOpenClipboard: () -> Unit,
     onOpenGenerator: () -> Unit,
     onOpenAutofill: () -> Unit,
@@ -35,40 +37,42 @@ fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SettingsPage(title = "Settings", onBack = onBack, modifier = modifier) {
+    SettingsPage(title = "Settings", style = PageStyle.LIST, onBack = onBack, modifier = modifier) {
         val nextSection = Modifier.padding(top = Spacing.extraLarge)
         SectionTitle("Security")
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-            SettingCard("Lock after leaving", settings.lockDelay.label, onOpenLockDelay)
-            SettingCard("Clear copied passwords", settings.clipboardDelay.label, onOpenClipboard)
+        RowGroup {
+            SettingRow(RowPosition.ONLY, "Clear copied passwords", settings.clipboardDelay.label, onOpenClipboard)
         }
         SectionTitle("Passwords", modifier = nextSection)
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-            SettingCard("Password generator", "${settings.passwordRules.length} characters", onOpenGenerator)
-            SettingCard("Fill in other apps", if (autofillOn) "On" else "Off", onOpenAutofill)
+        RowGroup {
+            SettingRow(RowPosition.FIRST, "Password generator", "${settings.passwordRules.length} characters", onOpenGenerator)
+            SettingRow(RowPosition.LAST, "Fill in other apps", if (autofillOn) "On" else "Off", onOpenAutofill)
         }
         SectionTitle("Backup", modifier = nextSection)
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-            SettingCard("Export logins", "To an encrypted file", onOpenExport)
-            SettingCard("Import logins", "From a file exported from Keyfather", onOpenImport)
+        RowGroup {
+            SettingRow(RowPosition.FIRST, "Export logins", "To an encrypted file", onOpenExport)
+            SettingRow(RowPosition.LAST, "Import logins", "From a file exported from Keyfather", onOpenImport)
         }
         SectionTitle("Appearance", modifier = nextSection)
-        SettingCard("App theme", "${theme.mode.label}, ${theme.color.label}", onOpenTheme)
+        SettingRow(RowPosition.ONLY, "App theme", "${theme.mode.label}, ${theme.color.label}", onOpenTheme)
         SectionTitle("About", modifier = nextSection)
-        SettingCard("About Keyfather", "Version and how your logins are protected", onOpenAbout)
+        SettingRow(RowPosition.ONLY, "About Keyfather", "Version and how your logins are protected", onOpenAbout)
     }
 }
 
 /** The name of a setting, with what it is set to underneath. */
 @Composable
-private fun SettingCard(
+private fun SettingRow(
+    position: RowPosition,
     title: String,
     detail: String,
     onClick: () -> Unit,
 ) {
-    AppCard(onClick = onClick) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        SupportingText(detail)
+    GroupRow(position, onClick = onClick) {
+        Column {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            SupportingText(detail)
+        }
     }
 }
 
@@ -78,13 +82,24 @@ internal fun SettingsPage(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    style: PageStyle = PageStyle.DETAIL,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        ScreenHeader(title = title, onBack = onBack)
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.large),
-            content = content,
-        )
+    AppPage(style, modifier = modifier) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            ScreenHeader(title = title, onBack = onBack)
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.large),
+                content = content,
+            )
+        }
+    }
+}
+
+/** A row that only explains something. */
+@Composable
+internal fun InfoRow(text: String) {
+    GroupRow(RowPosition.ONLY) {
+        SupportingText(text)
     }
 }

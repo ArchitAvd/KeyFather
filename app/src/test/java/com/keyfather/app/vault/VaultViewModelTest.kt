@@ -201,7 +201,6 @@ class VaultViewModelTest {
         val viewModel = openViewModel()
         val pages =
             mapOf(
-                VaultPage.LOCK_DELAY to viewModel::openLockDelay,
                 VaultPage.CLIPBOARD to viewModel::openClipboard,
                 VaultPage.GENERATOR to viewModel::openGenerator,
                 VaultPage.THEME to viewModel::openTheme,
@@ -246,5 +245,156 @@ class VaultViewModelTest {
             viewModel.back()
             assertEquals(VaultPage.SETTINGS, viewModel.page)
         }
+    }
+
+    private fun VaultViewModel.edit(
+        login: Credential,
+        change: (Draft) -> Draft,
+    ) {
+        openDetails(login)
+        startEdit(login)
+        updateDraft(change(draft))
+        save()
+    }
+
+    @Test
+    fun editingChangesOnlyThatLogin() {
+        val viewModel = openViewModel()
+        viewModel.add("one")
+        viewModel.add("two")
+        val (first, second) = viewModel.entries.toList()
+        viewModel.edit(first) { it.copy(username = " sam ", password = "new", note = " hello ") }
+
+        val changed = first.copy(username = "sam", password = "new", note = "hello")
+        assertEquals(listOf(changed, second), viewModel.entries.toList())
+        assertEquals(VaultPage.DETAILS, viewModel.page)
+        assertEquals(listOf(changed, second), viewModel.openGroup?.accounts)
+        assertEquals(viewModel.entries.toList(), openViewModel().entries.toList())
+    }
+
+    @Test
+    fun theFormStartsWithTheSavedLogin() {
+        val website = Credential(0, EntryTarget.Website("https://example.com"), "alex", "x", note = "n")
+        assertEquals(website.target, Draft.of(website).target)
+        assertEquals("n", Draft.of(website).note)
+        assertEquals(app, Draft.of(website.copy(target = app)).target)
+    }
+
+    @Test
+    fun movingALoginToAnotherAppFollowsItAndForgetsWhereItWasUsed() {
+        val viewModel = openViewModel()
+        val linked = Credential(0, app, "alex", "x", links = listOf(LoginLink.Website("github.com")))
+        viewModel.addImported(listOf(linked, linked.copy(username = "sam")))
+        val (first, second) = viewModel.entries.toList()
+
+        viewModel.edit(first) { it.copy(password = "y") }
+        assertEquals(first.links, viewModel.entries.first().links)
+
+        val other = EntryTarget.App("GitLab", "gitlab")
+        viewModel.edit(second) { it.copy(app = other) }
+        assertEquals(other, viewModel.openGroup?.target)
+        assertTrue(
+            viewModel.entries
+                .last()
+                .links
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun cancellingAnEditChangesNothing() {
+        val viewModel = openViewModel()
+        viewModel.add("one")
+        val login = viewModel.entries.single()
+        viewModel.openDetails(login)
+        viewModel.startEdit(login)
+        viewModel.updateDraft(viewModel.draft.copy(password = "two"))
+        viewModel.back()
+
+        assertEquals(VaultPage.DETAILS, viewModel.page)
+        assertEquals(login, viewModel.entries.single())
+        viewModel.startAdd()
+        assertNull(viewModel.editingId)
+        assertEquals(Draft(), viewModel.draft)
+    }
+
+    @Test
+    fun aFailedEditKeepsTheFormAndTheOldLogin() {
+        val viewModel = openViewModel()
+        viewModel.add("one")
+        val login = viewModel.entries.single()
+        file.failWrites = true
+        viewModel.edit(login) { it.copy(password = "two") }
+
+        assertTrue(viewModel.saveFailed)
+        assertEquals("two", viewModel.draft.password)
+        assertEquals(login, viewModel.entries.single())
+    }
+
+    @Test
+    fun lockingDropsAnUnfinishedEdit() {
+        val viewModel = openViewModel()
+        viewModel.add("one")
+        val login = viewModel.entries.single()
+        viewModel.openDetails(login)
+        viewModel.startEdit(login)
+        viewModel.pickApp()
+        viewModel.close()
+        assertEquals(Draft(), viewModel.draft)
+        assertNull(viewModel.editingId)
+        viewModel.unlock()
+
+        assertEquals(VaultPage.DETAILS, viewModel.page)
+        assertEquals(login, viewModel.openGroup?.accounts?.single())
+    }
+
+    @Test
+    fun lockingForgetsTheNoteOfANewLogin() {
+        val viewModel = openViewModel()
+        viewModel.startAdd()
+        viewModel.updateDraft(Draft(app = app, note = "secret"))
+        viewModel.close()
+        assertEquals("", viewModel.draft.note)
+    }
+
+    @Test
+    fun deletingStaysOnTheDetailsUntilTheLastAccountIsGone() {
+        val viewModel = openViewModel()
+        viewModel.add("one")
+        viewModel.add("two")
+        val (first, second) = viewModel.entries.toList()
+        viewModel.openDetails(first)
+
+        viewModel.delete(first)
+        assertEquals(VaultPage.DETAILS, viewModel.page)
+        assertEquals(listOf(second), viewModel.openGroup?.accounts)
+        viewModel.delete(second)
+        assertEquals(VaultPage.LIST, viewModel.page)
+        assertTrue(openViewModel().entries.isEmpty())
+    }
+
+    @Test
+    fun aFailedDeleteKeepsTheLogin() {
+        val viewModel = openViewModel()
+        viewModel.add("one")
+        val login = viewModel.entries.single()
+        viewModel.openDetails(login)
+        file.failWrites = true
+        viewModel.delete(login)
+
+        assertTrue(viewModel.deleteFailed)
+        assertEquals(login, viewModel.entries.single())
+        assertEquals(VaultPage.DETAILS, viewModel.page)
+    }
+
+    @Test
+    fun startingOverLeavesTheDetailsPage() {
+        val viewModel = openViewModel()
+        viewModel.add("one")
+        viewModel.openDetails(viewModel.entries.single())
+        viewModel.close()
+        viewModel.startOver()
+        viewModel.unlock()
+        assertEquals(VaultPage.LIST, viewModel.page)
     }
 }

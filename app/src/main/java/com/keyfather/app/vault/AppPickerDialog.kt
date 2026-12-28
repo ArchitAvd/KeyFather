@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,8 +23,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.keyfather.app.ui.AppTextField
+import com.keyfather.app.ui.MainButton
 import com.keyfather.app.ui.PopupOverlay
 import com.keyfather.app.ui.Spacing
+
+private val TileIconSize = 48.dp
 
 /** A popup for choosing the app. */
 @Composable
@@ -46,7 +48,7 @@ fun AppPickerDialog(
                 label = "App name",
                 modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.small),
             )
-            Button(
+            MainButton(
                 onClick = { onChoose(EntryTarget.App(otherName.trim())) },
                 enabled = otherName.isNotBlank(),
             ) {
@@ -62,7 +64,7 @@ fun AppPickerDialog(
             LazyVerticalGrid(columns = GridCells.Adaptive(68.dp), modifier = Modifier.weight(1f, fill = false)) {
                 items(AppCatalog.search(query), key = { it.id }) { app ->
                     AppTile(app.label, onClick = { onChoose(EntryTarget.App(app.label, app.id)) }) {
-                        CatalogIcon(app)
+                        CatalogIcon(app, size = TileIconSize)
                     }
                 }
                 // Always last, for apps that are not in the list.
@@ -74,7 +76,7 @@ fun AppPickerDialog(
                             namingOther = true
                         },
                     ) {
-                        AddIcon()
+                        AddIcon(size = TileIconSize)
                     }
                 }
             }

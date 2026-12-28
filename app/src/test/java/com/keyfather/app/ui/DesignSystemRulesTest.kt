@@ -16,9 +16,10 @@ class DesignSystemRulesTest {
         mapOf(
             "use Spacing for gaps and paddings" to
                 Regex("""\b(padding|spacedBy|PaddingValues)\s*\([^()]*\b\d+(\.\d+)?\.dp"""),
-            "use AppCard" to Regex("""\b(Card|OutlinedCard|ElevatedCard)\("""),
+            "use GroupRow" to Regex("""\b(Card|OutlinedCard|ElevatedCard)\("""),
             "use AppTextField" to Regex("""\b(OutlinedTextField|TextField)\("""),
-            "use OutlinedActionIcon" to Regex("""\bOutlinedIconButton\("""),
+            "use MainButton or SecondaryButton" to Regex("""\b(Button|OutlinedButton|ElevatedButton|FilledTonalButton)\("""),
+            "use ActionIcon" to Regex("""\bOutlinedIconButton\("""),
             "use the theme's colours" to Regex("""\bColor(\(|\.[A-Z])"""),
             "use the theme's shapes" to Regex("""\bRoundedCornerShape\("""),
             "use the theme's text styles" to Regex("""\bTextStyle\(|\b\d+\.sp\b"""),

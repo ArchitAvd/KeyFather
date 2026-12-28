@@ -6,6 +6,7 @@ import com.keyfather.app.vault.LoginLink
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 // Separate from the app's own types, so those can change without breaking saved files.
 
@@ -25,6 +26,10 @@ private data class StoredLogin(
     val password: String,
     /** Not in files from before autofill. */
     val links: List<StoredLink> = emptyList(),
+    /** Left out when empty. */
+    val note: String = "",
+    /** Only read, for [StoredKind.WIFI]. */
+    val wifi: JsonElement? = null,
 )
 
 /** An app if it has a [packageName], otherwise a website. */
@@ -42,13 +47,17 @@ private enum class StoredKind {
 
     @SerialName("website")
     WEBSITE,
+
+    /** From a test version that could save Wi-Fi networks. They are skipped, so that the logins still open. */
+    @SerialName("wifi")
+    WIFI,
 }
 
 fun encodeLogins(logins: List<Credential>): ByteArray = Json.encodeToString(StoredVault(logins.map { it.toStored() })).encodeToByteArray()
 
 fun decodeLogins(json: ByteArray): List<Credential> =
     try {
-        Json.decodeFromString<StoredVault>(json.decodeToString()).logins.map { it.toCredential() }
+        Json.decodeFromString<StoredVault>(json.decodeToString()).logins.mapNotNull { it.toCredential() }
     } catch (_: IllegalArgumentException) {
         // The original error is dropped on purpose: its message can quote the logins.
         throw VaultDamagedException("Unreadable logins")
@@ -57,8 +66,8 @@ fun decodeLogins(json: ByteArray): List<Credential> =
 private fun Credential.toStored(): StoredLogin {
     val links = links.map { it.toStored() }
     return when (val target = target) {
-        is EntryTarget.App -> StoredLogin(id, StoredKind.APP, target.label, target.appId, username, password, links)
-        is EntryTarget.Website -> StoredLogin(id, StoredKind.WEBSITE, target.address, null, username, password, links)
+        is EntryTarget.App -> StoredLogin(id, StoredKind.APP, target.label, target.appId, username, password, links, note)
+        is EntryTarget.Website -> StoredLogin(id, StoredKind.WEBSITE, target.address, null, username, password, links, note)
     }
 }
 
@@ -75,15 +84,12 @@ private fun StoredLink.toLink(): LoginLink =
         LoginLink.Website(requireNotNull(host))
     }
 
-private fun StoredLogin.toCredential() =
-    Credential(
-        id = id,
-        target =
-            when (kind) {
-                StoredKind.APP -> EntryTarget.App(target, appId)
-                StoredKind.WEBSITE -> EntryTarget.Website(target)
-            },
-        username = username,
-        password = password,
-        links = links.map { it.toLink() },
-    )
+private fun StoredLogin.toCredential(): Credential? {
+    val target =
+        when (kind) {
+            StoredKind.APP -> EntryTarget.App(target, appId)
+            StoredKind.WEBSITE -> EntryTarget.Website(target)
+            StoredKind.WIFI -> return null
+        }
+    return Credential(id, target, username, password, links.map { it.toLink() }, note)
+}

@@ -1,6 +1,7 @@
 package com.keyfather.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,5 +45,35 @@ fun ScreenHeader(
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         actions()
+    }
+}
+
+/** The top of a page about one thing: a back arrow, with a large [icon] and the title underneath. */
+@Composable
+fun DetailHeader(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: @Composable () -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        ActionIcon(
+            icon = R.drawable.ic_arrow_back,
+            contentDescription = "Back",
+            onClick = onBack,
+            modifier = Modifier.padding(start = Spacing.extraSmall, top = Spacing.large),
+        )
+        Row(
+            modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.extraLarge),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.large),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            icon()
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+        }
     }
 }

@@ -1,6 +1,5 @@
 package com.keyfather.app.lock
 
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -12,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import com.keyfather.app.ui.BrandLayout
+import com.keyfather.app.ui.MainButton
 import com.keyfather.app.ui.SupportingText
 import com.keyfather.app.vault.VaultProblem
 
@@ -35,7 +35,7 @@ fun LockScreen(
             }
         } else {
             SupportingText("Set a screen lock on your phone to use Keyfather.", textAlign = TextAlign.Center)
-            Button(onClick = onSetUpScreenLock) {
+            MainButton(onClick = onSetUpScreenLock) {
                 Text("Open security settings")
             }
         }
@@ -52,8 +52,8 @@ private fun StartOver(onStartOver: () -> Unit) {
             color = MaterialTheme.colorScheme.error,
             textAlign = TextAlign.Center,
         )
-        TextButton(onClick = onStartOver) {
-            Text("Delete everything", color = MaterialTheme.colorScheme.error)
+        MainButton(onClick = onStartOver, destructive = true) {
+            Text("Delete everything")
         }
         TextButton(onClick = { confirming = false }) {
             Text("Cancel")

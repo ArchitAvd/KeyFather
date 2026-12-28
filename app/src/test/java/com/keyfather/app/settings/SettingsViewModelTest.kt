@@ -20,9 +20,9 @@ class SettingsViewModelTest {
     @Test
     fun missingOrUnknownValuesGetTheDefault() {
         val defaults =
-            AppSettings(LockDelay.IMMEDIATELY, ClipboardDelay.THIRTY_SECONDS, PasswordRules(), SortOrder.DATE_ADDED)
+            AppSettings(ClipboardDelay.THIRTY_SECONDS, PasswordRules(), SortOrder.DATE_ADDED)
         assertEquals(defaults, AppSettings.fromStored())
-        assertEquals(defaults, AppSettings.fromStored("NEVER", "NEVER", 0, setOf("EMOJI"), "COLOUR"))
+        assertEquals(defaults, AppSettings.fromStored("NEVER", 0, setOf("EMOJI"), "COLOUR"))
     }
 
     @Test
@@ -30,7 +30,6 @@ class SettingsViewModelTest {
         val store = FakeStore()
         val chosen =
             AppSettings(
-                lockDelay = LockDelay.ONE_MINUTE,
                 clipboardDelay = ClipboardDelay.ONE_MINUTE,
                 passwordRules = PasswordRules(24, setOf(CharacterType.NUMBERS)),
                 sortOrder = SortOrder.NAME,
@@ -43,9 +42,6 @@ class SettingsViewModelTest {
 
     @Test
     fun everyChoiceCanBeReadBackFromItsName() {
-        for (delay in LockDelay.entries) {
-            assertEquals(delay, AppSettings.fromStored(lockDelay = delay.name).lockDelay)
-        }
         for (delay in ClipboardDelay.entries) {
             assertEquals(delay, AppSettings.fromStored(clipboardDelay = delay.name).clipboardDelay)
         }

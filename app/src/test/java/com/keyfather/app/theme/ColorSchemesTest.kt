@@ -4,6 +4,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.keyfather.app.ui.PageStyle
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,13 +34,18 @@ class ColorSchemesTest {
                 mapOf(
                     "primary" to (scheme.onPrimary to scheme.primary),
                     "primaryContainer" to (scheme.onPrimaryContainer to scheme.primaryContainer),
+                    "tertiaryContainer" to (scheme.onTertiaryContainer to scheme.tertiaryContainer),
+                    "delete button" to (scheme.onError to scheme.error),
+                    "error on a row" to (scheme.error to scheme.surfaceContainer),
                     "secondaryContainer" to (scheme.onSecondaryContainer to scheme.secondaryContainer),
                     "background" to (scheme.onBackground to scheme.background),
                     "surface" to (scheme.onSurface to scheme.surface),
                     "card and popup" to (scheme.onSurface to scheme.surfaceContainer),
                     "card and popup detail" to (scheme.onSurfaceVariant to scheme.surfaceContainer),
                     "popup button" to (scheme.primary to scheme.surfaceContainer),
-                    "entry icon" to (scheme.onSurface to scheme.surfaceContainerHighest),
+                    "list row" to (scheme.onSurface to scheme.surfaceBright),
+                    "list row detail" to (scheme.onSurfaceVariant to scheme.surfaceBright),
+                    "list row action" to (scheme.primary to scheme.surfaceBright),
                     "supporting text" to (scheme.onSurfaceVariant to scheme.background),
                     "primary text" to (scheme.primary to scheme.background),
                 )
@@ -53,6 +60,20 @@ class ColorSchemesTest {
     fun lightThemesAreLightAndDarkThemesAreDark() {
         light.forEach { (name, scheme) -> assertTrue(name, scheme.background.luminance() > 0.5f) }
         dark.forEach { (name, scheme) -> assertTrue(name, scheme.background.luminance() < 0.1f) }
+    }
+
+    @Test
+    fun rowsStandOutFromThePage() {
+        for ((name, scheme) in light.entries + dark.entries) {
+            for (style in PageStyle.entries) {
+                assertNotEquals("$name $style", style.background(scheme), style.row(scheme))
+            }
+        }
+        for ((name, scheme) in dark) {
+            for (style in PageStyle.entries) {
+                assertTrue("$name $style", style.row(scheme).luminance() > style.background(scheme).luminance())
+            }
+        }
     }
 
     private fun contrast(

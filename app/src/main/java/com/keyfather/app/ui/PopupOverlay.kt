@@ -16,6 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -24,7 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /**
- * A popup with a title and a Close button. It is drawn inside the app's own window, because a
+ * A popup with a title and, unless it has buttons of its own, a Close button. It is drawn inside the app's own window, because a
  * real dialog window would take focus and bring up the privacy cover behind it.
  */
 @Composable
@@ -32,6 +33,7 @@ fun PopupOverlay(
     title: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    hasCloseButton: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(
@@ -52,7 +54,7 @@ fun PopupOverlay(
                     .heightIn(max = 480.dp)
                     .semantics { paneTitle = title },
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = PageStyle.LIST.background(MaterialTheme.colorScheme),
         ) {
             Column(modifier = Modifier.padding(Spacing.large)) {
                 Row(
@@ -65,11 +67,15 @@ fun PopupOverlay(
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
-                    TextButton(onClick = onDismiss) {
-                        Text("Close")
+                    if (hasCloseButton) {
+                        TextButton(onClick = onDismiss) {
+                            Text("Close")
+                        }
                     }
                 }
-                content()
+                CompositionLocalProvider(LocalPageStyle provides PageStyle.LIST) {
+                    content()
+                }
             }
         }
     }

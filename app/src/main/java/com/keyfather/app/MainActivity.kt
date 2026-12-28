@@ -1,12 +1,8 @@
 package com.keyfather.app
 
 import android.content.ActivityNotFoundException
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.os.Bundle
-import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
@@ -30,8 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.keyfather.app.backup.BackupViewModel
@@ -40,7 +34,6 @@ import com.keyfather.app.lock.LockScreen
 import com.keyfather.app.lock.LockViewModel
 import com.keyfather.app.lock.PrivacyCover
 import com.keyfather.app.lock.hasScreenLock
-import com.keyfather.app.lock.isScreenOn
 import com.keyfather.app.lock.showUnlockPrompt
 import com.keyfather.app.settings.PreferencesSettingsStore
 import com.keyfather.app.settings.SettingsViewModel
@@ -54,9 +47,6 @@ import com.keyfather.app.vault.VaultViewModel
 import com.keyfather.app.vault.storage.KeystorePhoneKey
 import com.keyfather.app.vault.storage.PrivateVaultFile
 import com.keyfather.app.vault.storage.VaultStore
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
@@ -82,8 +72,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Locks the app while it is away. Null unless it left unlocked, with a delay. */
-    private var lockTimer: Job? = null
     private var hasScreenLock by mutableStateOf(true)
     private var autofillOn by mutableStateOf(false)
     private var hasFocus by mutableStateOf(true)
@@ -97,23 +85,6 @@ class MainActivity : ComponentActivity() {
             backupViewModel.choose(uri?.let { UriBackupDocument(this, it) })
         }
 
-    /**
-     * Locks when the screen goes off after the app was left. Android can hold these messages back while the app
-     * is frozen and then deliver only the latest, so the screen coming on also means that it was off.
-     */
-    private val screenReceiver =
-        object : BroadcastReceiver() {
-            override fun onReceive(
-                context: Context,
-                intent: Intent,
-            ) {
-                lockViewModel.screenWentOff()
-                closeVault()
-                // A late message can lock the app while it is already back on screen, where nothing else would ask.
-                if (isScreenOn(this@MainActivity) && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) promptIfNeeded()
-            }
-        }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Blocks screenshots and hides the app's preview in the recent-apps list.
@@ -123,9 +94,6 @@ class MainActivity : ComponentActivity() {
         )
         // Keeps what is on screen from the phone's autofill service. AppTextField does the same for typing.
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
-        val screenChanges =
-            IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) }
-        registerReceiver(screenReceiver, screenChanges, RECEIVER_NOT_EXPORTED)
         enableEdgeToEdge()
         setContent {
             val theme = themeViewModel.settings
@@ -166,7 +134,7 @@ class MainActivity : ComponentActivity() {
                             backup = backupViewModel,
                             onChooseImportFile = { openPicker(fileToImport, arrayOf("*/*")) },
                             autofillOn = autofillOn,
-                            onTurnOnAutofill = ::openAutofillChoice,
+                            onAutofillChange = ::changeAutofill,
                             settings = settingsViewModel.settings,
                             onSettingsChange = settingsViewModel::update,
                             theme = theme,
@@ -182,26 +150,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onDestroy() {
-        unregisterReceiver(screenReceiver)
-        super.onDestroy()
-    }
-
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // FLAG_SECURE does not hide the live window during the swipe-up gesture, so cover it.
         this.hasFocus = hasFocus
         // The phone may have taken the prompt away without the app ever leaving the screen.
         if (hasFocus) promptIfNeeded()
-    }
-
-    override fun onStart() {
-        super.onStart()
-        lockTimer?.cancel()
-        lockTimer = null
-        // Android can freeze the timer while the app is away, so the time is checked here as well.
-        lockViewModel.comeBack(SystemClock.elapsedRealtime(), settingsViewModel.settings.lockDelay.millis)
-        if (lockViewModel.isLocked) closeVault()
     }
 
     override fun onResume() {
@@ -216,18 +170,8 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // Lock when the app leaves the screen, but not for a screen rotation.
         if (!isChangingConfigurations) {
-            val delayMillis = if (isScreenOn(this)) settingsViewModel.settings.lockDelay.millis else 0
-            lockViewModel.leave(SystemClock.elapsedRealtime(), delayMillis)
-            if (lockViewModel.isLocked) {
-                closeVault()
-            } else {
-                lockTimer =
-                    lifecycleScope.launch {
-                        delay(delayMillis)
-                        lockViewModel.lockOnLeave()
-                        closeVault()
-                    }
-            }
+            lockViewModel.lockOnLeave()
+            closeVault()
         }
     }
 
@@ -274,7 +218,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Only Android can turn autofill on. It asks the user on a screen of its own. */
+    /** Only Android can turn autofill on, and it asks the user on a screen of its own. Turning it off needs no screen. */
+    private fun changeAutofill(on: Boolean) {
+        if (on) {
+            openAutofillChoice()
+        } else {
+            getSystemService(AutofillManager::class.java)?.disableAutofillServices()
+            autofillOn = false
+        }
+    }
+
     private fun openAutofillChoice() {
         val choice = Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, "package:$packageName".toUri())
         try {

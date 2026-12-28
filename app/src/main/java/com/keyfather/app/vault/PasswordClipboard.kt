@@ -64,6 +64,12 @@ private fun scheduleClearJob(
     return context.getSystemService(JobScheduler::class.java).schedule(job) == JobScheduler.RESULT_SUCCESS
 }
 
+/** Account IDs are not secret, so they stay until something else is copied. */
+fun copyUsername(
+    context: Context,
+    username: String,
+) = context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Account ID", username))
+
 private fun putOnClipboard(
     context: Context,
     password: String,
