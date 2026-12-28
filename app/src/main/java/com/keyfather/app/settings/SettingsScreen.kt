@@ -10,16 +10,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.keyfather.app.theme.ThemeSettings
-import com.keyfather.app.ui.AppPage
-import com.keyfather.app.ui.GroupRow
-import com.keyfather.app.ui.PageStyle
-import com.keyfather.app.ui.RowGroup
-import com.keyfather.app.ui.RowPosition
-import com.keyfather.app.ui.ScreenHeader
-import com.keyfather.app.ui.SectionTitle
-import com.keyfather.app.ui.Spacing
-import com.keyfather.app.ui.SupportingText
+import com.architavd.designsystem.theme.ThemeSettings
+import com.architavd.designsystem.ui.AppPage
+import com.architavd.designsystem.ui.GroupRow
+import com.architavd.designsystem.ui.PageStyle
+import com.architavd.designsystem.ui.RowGroup
+import com.architavd.designsystem.ui.RowPosition
+import com.architavd.designsystem.ui.ScreenHeader
+import com.architavd.designsystem.ui.SectionTitle
+import com.architavd.designsystem.ui.Spacing
+import com.architavd.designsystem.ui.SupportingText
 
 /** The list of settings. Each one opens its own page. */
 @Composable

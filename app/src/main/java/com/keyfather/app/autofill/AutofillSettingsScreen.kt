@@ -3,13 +3,13 @@ package com.keyfather.app.autofill
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.architavd.designsystem.ui.RowPosition
+import com.architavd.designsystem.ui.SectionTitle
+import com.architavd.designsystem.ui.Spacing
+import com.architavd.designsystem.ui.SupportingText
+import com.architavd.designsystem.ui.SwitchRow
 import com.keyfather.app.settings.InfoRow
 import com.keyfather.app.settings.SettingsPage
-import com.keyfather.app.ui.RowPosition
-import com.keyfather.app.ui.SectionTitle
-import com.keyfather.app.ui.Spacing
-import com.keyfather.app.ui.SupportingText
-import com.keyfather.app.ui.SwitchRow
 
 /** Android itself has to turn autofill on, so this explains it and leads there. */
 @Composable

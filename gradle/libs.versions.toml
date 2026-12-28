@@ -10,6 +10,8 @@ ktlintGradle = "15.0.1"
 serialization = "1.13.0"
 
 [libraries]
+# Built from the design-system repo, so it has no version.
+architavd-designsystem = { group = "com.architavd", name = "designsystem" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

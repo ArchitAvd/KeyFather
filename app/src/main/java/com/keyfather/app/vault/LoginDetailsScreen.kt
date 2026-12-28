@@ -24,19 +24,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import com.architavd.designsystem.ui.ActionIcon
+import com.architavd.designsystem.ui.AppPage
+import com.architavd.designsystem.ui.ConfirmPopup
+import com.architavd.designsystem.ui.DetailHeader
+import com.architavd.designsystem.ui.GroupRow
+import com.architavd.designsystem.ui.MainButton
+import com.architavd.designsystem.ui.PageStyle
+import com.architavd.designsystem.ui.RowGroup
+import com.architavd.designsystem.ui.RowPosition
+import com.architavd.designsystem.ui.Spacing
+import com.architavd.designsystem.ui.SupportingText
 import com.keyfather.app.R
 import com.keyfather.app.autofill.hostOf
-import com.keyfather.app.ui.ActionIcon
-import com.keyfather.app.ui.AppPage
-import com.keyfather.app.ui.ConfirmPopup
-import com.keyfather.app.ui.DetailHeader
-import com.keyfather.app.ui.GroupRow
-import com.keyfather.app.ui.MainButton
-import com.keyfather.app.ui.PageStyle
-import com.keyfather.app.ui.RowGroup
-import com.keyfather.app.ui.RowPosition
-import com.keyfather.app.ui.Spacing
-import com.keyfather.app.ui.SupportingText
 
 private const val HIDDEN_PASSWORD = "••••••••"
 

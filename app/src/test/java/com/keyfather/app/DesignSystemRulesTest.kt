@@ -1,16 +1,16 @@
-package com.keyfather.app.ui
+package com.keyfather.app
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** Checks the screens' source code against the design system rules in AGENTS.md. */
+/** Checks the screens' source code against the design system rules in the design-system repo. */
 class DesignSystemRulesTest {
     // Unit tests run from the app module's folder.
     private val source = File("src/main/java/com/keyfather/app")
     private val screens =
-        source.walk().filter { it.extension == "kt" && it.parentFile?.name !in setOf("ui", "theme") }.toList()
+        source.walk().filter { it.extension == "kt" && it.parentFile?.name != "theme" }.toList()
 
     private val rules =
         mapOf(

@@ -21,4 +21,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Keyfather"
+// The design system is a repo of its own, which has to be next to this one.
+includeBuild("../design-system/android")
 include(":app")

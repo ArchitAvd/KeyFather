@@ -1,8 +1,8 @@
 package com.keyfather.app.vault
 
 import androidx.compose.runtime.Composable
+import com.architavd.designsystem.ui.ActionIcon
 import com.keyfather.app.R
-import com.keyfather.app.ui.ActionIcon
 
 /** The eye button. It shows what tapping will do: an open eye reveals, a crossed one hides. */
 @Composable

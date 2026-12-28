@@ -10,9 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import com.keyfather.app.ui.BrandLayout
-import com.keyfather.app.ui.MainButton
-import com.keyfather.app.ui.SupportingText
+import com.architavd.designsystem.ui.MainButton
+import com.architavd.designsystem.ui.SupportingText
 import com.keyfather.app.vault.VaultProblem
 
 /**
@@ -27,7 +26,7 @@ fun LockScreen(
     onStartOver: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BrandLayout(modifier = modifier) {
+    KeyfatherBrand(modifier = modifier) {
         if (hasScreenLock) {
             problem?.let { Text(it.message, textAlign = TextAlign.Center) }
             if (problem == VaultProblem.KEY_LOST || problem == VaultProblem.DAMAGED) {

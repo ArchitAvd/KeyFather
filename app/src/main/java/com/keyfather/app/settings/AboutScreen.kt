@@ -3,8 +3,8 @@ package com.keyfather.app.settings
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.keyfather.app.ui.SectionTitle
-import com.keyfather.app.ui.Spacing
+import com.architavd.designsystem.ui.SectionTitle
+import com.architavd.designsystem.ui.Spacing
 
 @Composable
 fun AboutScreen(

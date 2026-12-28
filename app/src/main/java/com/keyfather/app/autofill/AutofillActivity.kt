@@ -25,10 +25,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.architavd.designsystem.theme.AppTheme
+import com.architavd.designsystem.theme.PreferencesThemeStore
 import com.keyfather.app.lock.PrivacyCover
 import com.keyfather.app.lock.showUnlockPrompt
-import com.keyfather.app.theme.KeyfatherTheme
-import com.keyfather.app.theme.PreferencesThemeStore
 import com.keyfather.app.vault.Credential
 import com.keyfather.app.vault.storage.KeystorePhoneKey
 import com.keyfather.app.vault.storage.PrivateVaultFile
@@ -65,7 +65,7 @@ class AutofillActivity : ComponentActivity() {
             if (viewModel.isDone) {
                 LaunchedEffect(Unit) { finish() }
             }
-            KeyfatherTheme(theme) {
+            AppTheme(theme) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
                     ChooseLoginScreen(
                         logins = viewModel.logins?.filter { valuesFor(it, place).isNotEmpty() },

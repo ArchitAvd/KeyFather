@@ -26,19 +26,19 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import com.architavd.designsystem.ui.ActionIcon
+import com.architavd.designsystem.ui.AppPage
+import com.architavd.designsystem.ui.AppTextField
+import com.architavd.designsystem.ui.GroupRow
+import com.architavd.designsystem.ui.MainButton
+import com.architavd.designsystem.ui.PageStyle
+import com.architavd.designsystem.ui.RowGroup
+import com.architavd.designsystem.ui.RowPosition
+import com.architavd.designsystem.ui.ScreenHeader
+import com.architavd.designsystem.ui.SecondaryButton
+import com.architavd.designsystem.ui.Spacing
+import com.architavd.designsystem.ui.SupportingText
 import com.keyfather.app.R
-import com.keyfather.app.ui.ActionIcon
-import com.keyfather.app.ui.AppPage
-import com.keyfather.app.ui.AppTextField
-import com.keyfather.app.ui.GroupRow
-import com.keyfather.app.ui.MainButton
-import com.keyfather.app.ui.PageStyle
-import com.keyfather.app.ui.RowGroup
-import com.keyfather.app.ui.RowPosition
-import com.keyfather.app.ui.ScreenHeader
-import com.keyfather.app.ui.SecondaryButton
-import com.keyfather.app.ui.Spacing
-import com.keyfather.app.ui.SupportingText
 
 /** The form for a new login, or for changing a saved one. */
 @Composable

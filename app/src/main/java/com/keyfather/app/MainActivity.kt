@@ -28,6 +28,10 @@ import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.architavd.designsystem.theme.AppTheme
+import com.architavd.designsystem.theme.PreferencesThemeStore
+import com.architavd.designsystem.theme.ThemeViewModel
+import com.architavd.designsystem.theme.isDark
 import com.keyfather.app.backup.BackupViewModel
 import com.keyfather.app.backup.UriBackupDocument
 import com.keyfather.app.lock.LockScreen
@@ -37,10 +41,6 @@ import com.keyfather.app.lock.hasScreenLock
 import com.keyfather.app.lock.showUnlockPrompt
 import com.keyfather.app.settings.PreferencesSettingsStore
 import com.keyfather.app.settings.SettingsViewModel
-import com.keyfather.app.theme.KeyfatherTheme
-import com.keyfather.app.theme.PreferencesThemeStore
-import com.keyfather.app.theme.ThemeViewModel
-import com.keyfather.app.theme.isDark
 import com.keyfather.app.vault.VaultOwner
 import com.keyfather.app.vault.VaultScreen
 import com.keyfather.app.vault.VaultViewModel
@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
                     openPicker(placeForExport, "keyfather-${LocalDate.now()}.keyfather")
                 }
             }
-            KeyfatherTheme(theme) {
+            AppTheme(theme) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
                     if (lockViewModel.isLocked) {
                         LockScreen(

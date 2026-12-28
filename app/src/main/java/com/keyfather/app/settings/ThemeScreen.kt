@@ -23,19 +23,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.architavd.designsystem.theme.ThemeColor
+import com.architavd.designsystem.theme.ThemeMode
+import com.architavd.designsystem.theme.ThemeSettings
+import com.architavd.designsystem.theme.isDark
+import com.architavd.designsystem.theme.scheme
+import com.architavd.designsystem.ui.GroupRow
+import com.architavd.designsystem.ui.RadioRow
+import com.architavd.designsystem.ui.RowGroup
+import com.architavd.designsystem.ui.RowPosition
+import com.architavd.designsystem.ui.SectionTitle
+import com.architavd.designsystem.ui.Spacing
+import com.architavd.designsystem.ui.SupportingText
 import com.keyfather.app.R
-import com.keyfather.app.theme.ThemeColor
-import com.keyfather.app.theme.ThemeMode
-import com.keyfather.app.theme.ThemeSettings
-import com.keyfather.app.theme.isDark
-import com.keyfather.app.theme.scheme
-import com.keyfather.app.ui.GroupRow
-import com.keyfather.app.ui.RadioRow
-import com.keyfather.app.ui.RowGroup
-import com.keyfather.app.ui.RowPosition
-import com.keyfather.app.ui.SectionTitle
-import com.keyfather.app.ui.Spacing
-import com.keyfather.app.ui.SupportingText
 
 private const val SWATCHES_PER_ROW = 3
 

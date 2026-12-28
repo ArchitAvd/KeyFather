@@ -4,11 +4,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.keyfather.app.ui.RadioRow
-import com.keyfather.app.ui.RowGroup
-import com.keyfather.app.ui.RowPosition
-import com.keyfather.app.ui.Spacing
-import com.keyfather.app.ui.SupportingText
+import com.architavd.designsystem.ui.RadioRow
+import com.architavd.designsystem.ui.RowGroup
+import com.architavd.designsystem.ui.RowPosition
+import com.architavd.designsystem.ui.Spacing
+import com.architavd.designsystem.ui.SupportingText
 
 /** A settings page with one choice out of several, and [help] underneath. A tap applies at once. */
 @Composable

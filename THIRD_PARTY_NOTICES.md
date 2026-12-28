@@ -1,10 +1,10 @@
 # Third-party notices
 
 `ic_visibility.xml`, `ic_visibility_off.xml`, `ic_close.xml`, `ic_settings.xml`,
-`ic_arrow_back.xml`, `ic_check.xml`, `ic_share.xml` and `ic_add.xml` are
+`ic_check.xml`, `ic_share.xml` and `ic_add.xml` are
 [Material icons](https://fonts.google.com/icons) by Google, Apache 2.0.
 
-`app/src/main/res/font/google_sans_*.ttf` are [Google Sans](https://fonts.google.com/specimen/Google+Sans),
+The font, which comes from the design-system repo, is [Google Sans](https://fonts.google.com/specimen/Google+Sans),
 Copyright 2025 The Google Sans Project Authors, SIL Open Font License 1.1. The licence is in
 `licenses/GoogleSans-OFL.txt`.
 

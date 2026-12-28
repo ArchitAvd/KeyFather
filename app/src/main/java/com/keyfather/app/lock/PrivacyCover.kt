@@ -5,14 +5,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.keyfather.app.ui.BrandLayout
-import com.keyfather.app.ui.SupportingText
+import com.architavd.designsystem.ui.SupportingText
 
 /** Hides the app's content while it doesn't have focus, such as during the swipe to recent apps. */
 @Composable
 fun PrivacyCover(modifier: Modifier = Modifier) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        BrandLayout {
+        KeyfatherBrand {
             SupportingText("Contents hidden")
         }
     }

@@ -15,14 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import com.architavd.designsystem.ui.AppTextField
+import com.architavd.designsystem.ui.MainButton
+import com.architavd.designsystem.ui.RowGroup
+import com.architavd.designsystem.ui.RowPosition
+import com.architavd.designsystem.ui.SecondaryButton
+import com.architavd.designsystem.ui.Spacing
+import com.architavd.designsystem.ui.SupportingText
 import com.keyfather.app.settings.SettingsPage
-import com.keyfather.app.ui.AppTextField
-import com.keyfather.app.ui.MainButton
-import com.keyfather.app.ui.RowGroup
-import com.keyfather.app.ui.RowPosition
-import com.keyfather.app.ui.SecondaryButton
-import com.keyfather.app.ui.Spacing
-import com.keyfather.app.ui.SupportingText
 import com.keyfather.app.vault.Credential
 import com.keyfather.app.vault.RevealButton
 

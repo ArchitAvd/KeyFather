@@ -22,10 +22,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.keyfather.app.ui.AppTextField
-import com.keyfather.app.ui.MainButton
-import com.keyfather.app.ui.PopupOverlay
-import com.keyfather.app.ui.Spacing
+import com.architavd.designsystem.ui.AppTextField
+import com.architavd.designsystem.ui.MainButton
+import com.architavd.designsystem.ui.PopupOverlay
+import com.architavd.designsystem.ui.Spacing
 
 private val TileIconSize = 48.dp
 

@@ -19,6 +19,17 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.architavd.designsystem.theme.ThemeSettings
+import com.architavd.designsystem.ui.ActionIcon
+import com.architavd.designsystem.ui.AppPage
+import com.architavd.designsystem.ui.EmptyState
+import com.architavd.designsystem.ui.GroupRow
+import com.architavd.designsystem.ui.PageStyle
+import com.architavd.designsystem.ui.RowPosition
+import com.architavd.designsystem.ui.ScreenHeader
+import com.architavd.designsystem.ui.Spacing
+import com.architavd.designsystem.ui.SupportingText
+import com.architavd.designsystem.ui.groupArrangement
 import com.keyfather.app.R
 import com.keyfather.app.autofill.AutofillSettingsScreen
 import com.keyfather.app.backup.BackupViewModel
@@ -30,17 +41,6 @@ import com.keyfather.app.settings.ClipboardScreen
 import com.keyfather.app.settings.GeneratorScreen
 import com.keyfather.app.settings.SettingsScreen
 import com.keyfather.app.settings.ThemeScreen
-import com.keyfather.app.theme.ThemeSettings
-import com.keyfather.app.ui.ActionIcon
-import com.keyfather.app.ui.AppPage
-import com.keyfather.app.ui.EmptyState
-import com.keyfather.app.ui.GroupRow
-import com.keyfather.app.ui.PageStyle
-import com.keyfather.app.ui.RowPosition
-import com.keyfather.app.ui.ScreenHeader
-import com.keyfather.app.ui.Spacing
-import com.keyfather.app.ui.SupportingText
-import com.keyfather.app.ui.groupArrangement
 
 const val NO_ACCOUNT_ID = "No account ID"
 
